@@ -61,7 +61,7 @@ The installer is written to `target/release/bundle/nsis/`.
 
 ## Code signing
 
-See the [code signing policy](CODE_SIGNING_POLICY.md).
+Free code signing provided by [SignPath.io](https://signpath.io), certificate by [SignPath Foundation](https://signpath.org) (application pending: current releases are not signed yet). See the [code signing policy](CODE_SIGNING_POLICY.md).
 
 ## License
 
