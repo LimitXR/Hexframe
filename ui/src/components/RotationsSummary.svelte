@@ -2,7 +2,8 @@
   import { tr } from "../lib/i18n.svelte";
   import { onMount } from "svelte";
   import { go } from "../lib/nav.svelte";
-  import { clock, rot, loadRotations, refreshIfDue, countdown, stateTone } from "../lib/rotations.svelte";
+  import { clock, rot, loadRotations, refreshIfDue, countdown, stateTone, shownFissures } from "../lib/rotations.svelte";
+  const fissureCount = $derived(rot.data ? shownFissures(rot.data).length : 0);
 
   onMount(() => {
     loadRotations();
@@ -38,8 +39,8 @@
         </li>
       {/if}
       <li>
-        <span class="place">{tr("Fisuras (Acero)", "Fissures (Steel Path)")}</span>
-        <span class="state plain">{d.fissures.length ? tr(`${d.fissures.length} activas`, `${d.fissures.length} active`) : tr("Ninguna activa", "None active")}</span>
+        <span class="place">{rot.fissureMode === "steel" ? tr("Fisuras (Acero)", "Fissures (Steel Path)") : tr("Fisuras", "Fissures")}</span>
+        <span class="state plain">{fissureCount ? tr(`${fissureCount} activas`, `${fissureCount} active`) : tr("Ninguna activa", "None active")}</span>
         <span class="num t"></span>
       </li>
       {#if d.baro}

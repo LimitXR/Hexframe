@@ -1,7 +1,8 @@
 <script lang="ts">
   import { tr } from "../lib/i18n.svelte";
   import { onMount } from "svelte";
-  import { clock, rot, loadRotations, refreshIfDue, countdown, localTime, stateTone } from "../lib/rotations.svelte";
+  import { clock, rot, loadRotations, refreshIfDue, countdown, localTime, stateTone, shownFissures, setFissureMode } from "../lib/rotations.svelte";
+  const fissures = $derived(rot.data ? shownFissures(rot.data) : []);
   import ErrorBanner from "../components/ErrorBanner.svelte";
 
   onMount(() => {
@@ -82,10 +83,16 @@
       </article>
 
       <article class="card">
-        <h2>{tr("Fisuras del Vacío", "Void Fissures")} <span class="steel-label">{tr("Camino de Acero", "Steel Path")}</span></h2>
-        {#if d.fissures.length}
+        <div class="fhead">
+          <h2>{tr("Fisuras del Vacío", "Void Fissures")}</h2>
+          <div class="fmode" role="radiogroup" aria-label={tr("Tipo de fisuras", "Fissure type")}>
+            <button role="radio" aria-checked={rot.fissureMode === "normal"} onclick={() => setFissureMode("normal")}>{tr("Normal", "Normal")}</button>
+            <button role="radio" class="steel" aria-checked={rot.fissureMode === "steel"} onclick={() => setFissureMode("steel")}>{tr("Camino de Acero", "Steel Path")}</button>
+          </div>
+        </div>
+        {#if fissures.length}
           <ul class="list fissures">
-            {#each d.fissures as f (f.node + f.tier + f.expiry)}
+            {#each fissures as f (f.node + f.tier + f.expiry)}
               <li>
                 <span class="tag">{f.tier}</span>
                 <span class="what" title="{f.mission}, {f.node}"><strong>{f.mission}</strong> <span class="muted-i">{f.node}</span></span>
@@ -94,7 +101,11 @@
             {/each}
           </ul>
         {:else}
-          <p class="muted">{tr("No hay fisuras del Camino de Acero activas ahora.", "No Steel Path fissures active right now.")}</p>
+          <p class="muted">
+            {rot.fissureMode === "steel"
+              ? tr("No hay fisuras del Camino de Acero activas ahora.", "No Steel Path fissures active right now.")
+              : tr("No hay fisuras normales activas ahora.", "No normal fissures active right now.")}
+          </p>
         {/if}
       </article>
     </div>
@@ -223,10 +234,46 @@
     font-size: var(--t-xs);
     color: var(--muted);
   }
-  .steel-label {
-    margin-left: var(--s2);
-    font: 500 var(--t-xs) / 1 var(--font-body);
+  .fhead {
+    margin-bottom: var(--s3);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--s3);
+    flex-wrap: wrap;
+  }
+  .fhead h2 {
+    margin: 0;
+  }
+  .fmode {
+    display: inline-flex;
+    padding: 2px;
+    gap: 2px;
+    border: 1px solid var(--line-strong);
+    border-radius: var(--r-sm);
+  }
+  .fmode button {
+    border: 0;
+    background: transparent;
+    color: var(--muted);
+    padding: 4px 10px;
+    border-radius: 4px;
+    font: 500 var(--t-xs) / 1.2 var(--font-body);
+    cursor: pointer;
+  }
+  .fmode button:hover {
+    color: var(--text);
+  }
+  .fmode button[aria-checked="true"] {
+    background: var(--raised);
+    color: var(--text);
+  }
+  .fmode button.steel[aria-checked="true"] {
     color: var(--danger);
+  }
+  .fmode button:focus-visible {
+    outline: 2px solid var(--gold);
+    outline-offset: 1px;
   }
   .tag {
     min-width: 64px;

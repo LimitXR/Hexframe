@@ -23,11 +23,13 @@ pub struct Settings {
     pub language: String,
     /// Ya pasó por la bienvenida (idioma e inicio de sesión opcional).
     pub welcome_done: bool,
+    /// Qué fisuras mostrar: "normal" o "steel" (Camino de Acero).
+    pub fissure_mode: String,
 }
 
 impl Default for Settings {
     fn default() -> Self {
-        Settings { hotkey: "Alt+Shift+M".into(), autostart: true, first_run_done: false, status_saved: None, device_id: String::new(), language: "en".into(), welcome_done: false }
+        Settings { hotkey: "Alt+Shift+M".into(), autostart: true, first_run_done: false, status_saved: None, device_id: String::new(), language: "en".into(), welcome_done: false, fissure_mode: "steel".into() }
     }
 }
 

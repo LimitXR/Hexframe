@@ -6,11 +6,26 @@ import type { Rotations } from "./types";
 export const clock = $state({ now: Date.now() });
 setInterval(() => (clock.now = Date.now()), 1000);
 
-export const rot = $state<{ data: Rotations | null; error: string | null; fetchedAt: number }>({
+export type FissureMode = "normal" | "steel";
+
+export const rot = $state<{ data: Rotations | null; error: string | null; fetchedAt: number; fissureMode: FissureMode }>({
   data: null,
   error: null,
   fetchedAt: 0,
+  fissureMode: "steel",
 });
+
+/** Fisuras del tipo elegido (normal o Camino de Acero). */
+export function shownFissures(d: Rotations) {
+  const steel = rot.fissureMode === "steel";
+  return d.fissures.filter((f) => f.steel === steel);
+}
+
+/** Cambia el tipo de fisuras y lo guarda para siempre. */
+export function setFissureMode(mode: FissureMode) {
+  rot.fissureMode = mode;
+  api.setFissureMode(mode).catch(() => {});
+}
 
 let inflight: Promise<void> | null = null;
 

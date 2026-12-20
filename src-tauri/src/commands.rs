@@ -402,6 +402,7 @@ pub fn save_settings(mut s: Settings, app: AppHandle, state: State<'_, AppState>
     s.status_saved = cur.status_saved;
     s.device_id = cur.device_id;
     s.welcome_done = cur.welcome_done;
+    s.fissure_mode = cur.fissure_mode;
     if s.language != cur.language {
         wfm_core::i18n::set_lang(wfm_core::i18n::parse(&s.language));
         crate::refresh_tray(&app);
@@ -450,6 +451,16 @@ pub fn finish_welcome(state: State<'_, AppState>) -> SettingsDto {
     {
         let mut s = state.settings.lock().unwrap();
         s.welcome_done = true;
+        let _ = state.store.save(SETTINGS, &*s);
+    }
+    settings(state)
+}
+
+#[tauri::command]
+pub fn set_fissure_mode(mode: String, state: State<'_, AppState>) -> SettingsDto {
+    {
+        let mut s = state.settings.lock().unwrap();
+        s.fissure_mode = if mode == "normal" { "normal".into() } else { "steel".into() };
         let _ = state.store.save(SETTINGS, &*s);
     }
     settings(state)
@@ -526,6 +537,10 @@ pub async fn rotations(force: bool, state: State<'_, AppState>) -> CmdResult<Rot
                 w.error = None;
             }
             Err(e) => w.error = Some(format!("{}: {e}", wfm_core::i18n::tr("No pude actualizar las rotaciones", "Couldn't update the rotations"))),
+        }
+        // Las fisuras salen del estado oficial: warframestat a veces queda horas atrasado.
+        if let Some(f) = world::fetch_official_fissures(&http).await {
+            w.raw.get_or_insert_with(world::RawWorld::default).fissures = f;
         }
         w.fetched = Some(std::time::Instant::now());
     }

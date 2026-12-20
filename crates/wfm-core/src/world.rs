@@ -94,6 +94,8 @@ pub struct BaroView {
 #[derive(Debug, Clone, Serialize, PartialEq)]
 pub struct FissureView {
     pub node: String,
+    /// Camino de Acero (true) o normal (false).
+    pub steel: bool,
     /// Lith, Meso, Neo, Axi, Requiem u Omnia.
     pub tier: String,
     pub mission: String,
@@ -113,7 +115,7 @@ pub struct ArbiView {
 pub struct Rotations {
     pub cycles: Vec<CycleView>,
     pub baro: Option<BaroView>,
-    /// Fisuras del Vacío del Camino de Acero activas, por era y luego por fin.
+    /// Fisuras del Vacío activas (normales y del Camino de Acero), por era y luego por fin.
     pub fissures: Vec<FissureView>,
     pub arbitration: Option<ArbiView>,
     pub next_arbitrations: Vec<ArbiView>,
@@ -291,11 +293,12 @@ pub fn build(world: &RawWorld, arbys: &[(i64, String)], nodes: &SolNodes, now: D
     let mut fissures: Vec<FissureView> = world
         .fissures
         .iter()
-        .filter(|f| f.is_hard && !f.is_storm)
+        .filter(|f| !f.is_storm)
         .filter_map(|f| {
             let expiry = ms(f.expiry)?;
             (expiry > now_ms).then(|| FissureView {
                 node: node_name(&f.node, nodes, lang),
+                steel: f.is_hard,
                 tier: f.tier.clone(),
                 mission: mission_name(&f.mission_type, lang),
                 expiry,
@@ -331,6 +334,88 @@ pub fn build(world: &RawWorld, arbys: &[(i64, String)], nodes: &SolNodes, now: D
         daily_reset: next_midnight(now).timestamp_millis(),
         weekly_reset: next_monday(now).timestamp_millis(),
     }
+}
+
+/// Estado del mundo oficial de Warframe: es el que usan los sitios al día. Solo se toman
+/// las fisuras, porque warframestat a veces queda trabado horas.
+pub const OFFICIAL_WORLDSTATE_URL: &str = "https://api.warframe.com/cdn/worldState.php";
+
+fn official_mission(mt: &str) -> String {
+    let known = match mt {
+        "MT_EXTERMINATION" => "Extermination",
+        "MT_SURVIVAL" => "Survival",
+        "MT_RESCUE" => "Rescue",
+        "MT_SABOTAGE" => "Sabotage",
+        "MT_INTEL" => "Spy",
+        "MT_DEFENSE" => "Defense",
+        "MT_MOBILE_DEFENSE" => "Mobile Defense",
+        "MT_TERRITORY" => "Interception",
+        "MT_CAPTURE" => "Capture",
+        "MT_EXCAVATE" => "Excavation",
+        "MT_HIVE" => "Hive",
+        "MT_ASSASSINATION" => "Assassination",
+        "MT_ARTIFACT" => "Disruption",
+        "MT_ALCHEMY" => "Alchemy",
+        "MT_VOID_CASCADE" => "Void Cascade",
+        "MT_CORRUPTION" => "Void Flood",
+        "MT_ARMAGEDDON" => "Void Armageddon",
+        "MT_EVACUATION" => "Defection",
+        "MT_ASSAULT" => "Assault",
+        "MT_RETRIEVAL" => "Hijack",
+        "MT_LANDSCAPE" => "Free Roam",
+        "MT_ARENA" => "Rathuum",
+        "MT_PURSUIT" => "Pursuit",
+        "MT_RACE" => "Rush",
+        "MT_JUNCTION" => "Junction",
+        _ => "",
+    };
+    if !known.is_empty() {
+        return known.to_string();
+    }
+    // Tipo nuevo: "MT_FOO_BAR" se muestra como "Foo Bar".
+    mt.trim_start_matches("MT_")
+        .split('_')
+        .map(|w| capitalize(&w.to_lowercase()))
+        .collect::<Vec<_>>()
+        .join(" ")
+}
+
+/// Fisuras activas del estado del mundo oficial. `None` si la respuesta no se entiende.
+pub fn parse_official_fissures(json: &str) -> Option<Vec<RawFissure>> {
+    let v: serde_json::Value = serde_json::from_str(json).ok()?;
+    let missions = v.get("ActiveMissions")?.as_array()?;
+    let date = |m: &serde_json::Value, k: &str| -> Option<DateTime<Utc>> {
+        let d = &m.get(k)?["$date"]["$numberLong"];
+        let ms = d.as_str().and_then(|s| s.parse::<i64>().ok()).or_else(|| d.as_i64())?;
+        DateTime::<Utc>::from_timestamp_millis(ms)
+    };
+    let tiers = ["Lith", "Meso", "Neo", "Axi", "Requiem", "Omnia"];
+    Some(
+        missions
+            .iter()
+            .filter_map(|m| {
+                let modifier = m.get("Modifier")?.as_str()?;
+                let n: usize = modifier.strip_prefix("VoidT")?.parse().ok()?;
+                let tier = tiers.get(n.checked_sub(1)?)?;
+                Some(RawFissure {
+                    expiry: date(m, "Expiry"),
+                    node: m.get("Node").and_then(|x| x.as_str()).unwrap_or_default().to_string(),
+                    mission_type: official_mission(m.get("MissionType").and_then(|x| x.as_str()).unwrap_or_default()),
+                    tier: tier.to_string(),
+                    is_hard: m.get("Hard").and_then(|x| x.as_bool()).unwrap_or(false),
+                    is_storm: false,
+                })
+            })
+            .collect(),
+    )
+}
+
+pub async fn fetch_official_fissures(http: &reqwest::Client) -> Option<Vec<RawFissure>> {
+    let r = http.get(OFFICIAL_WORLDSTATE_URL).send().await.ok()?;
+    if !r.status().is_success() {
+        return None;
+    }
+    parse_official_fissures(&r.text().await.ok()?)
 }
 
 /// Descarga todo lo necesario. Si una fuente falla, esa parte queda vacía.

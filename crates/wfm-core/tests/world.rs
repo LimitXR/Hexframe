@@ -53,11 +53,11 @@ fn baro_arrival() {
 }
 
 #[test]
-fn only_active_steel_path_fissures_by_tier() {
+fn steel_path_fissures_by_tier_without_storms() {
     let mut w = ws();
     w.fissures.push(serde_json::from_str(r#"{"expiry":"2026-12-20T07:10:00.000Z","node":"Ose (Europa)","missionType":"Survival","tier":"Lith","isHard":true}"#).unwrap());
     w.fissures.push(serde_json::from_str(r#"{"expiry":"2026-12-20T07:10:00.000Z","node":"Storm","missionType":"Skirmish","tier":"Lith","isHard":true,"isStorm":true}"#).unwrap());
-    let f = build(&w, &[], &nodes(), now(), Lang::Es).fissures;
+    let f: Vec<_> = build(&w, &[], &nodes(), now(), Lang::Es).fissures.into_iter().filter(|f| f.steel).collect();
     assert_eq!(f.len(), 2);
     assert_eq!(f[0].tier, "Lith");
     assert_eq!(f[0].mission, "Supervivencia");
@@ -100,7 +100,7 @@ fn names_are_translated_and_node_keys_resolved() {
     n.insert("TauNode104".into(), SolNode { value: "Void Cascade (Fornax)".into(), enemy: "Fornax Drowners".into(), mission: "Void Cascade".into() });
     n.insert("SolNode1".into(), SolNode { value: "Galatea (Neptune)".into(), enemy: "Corpus".into(), mission: "Mirror Defense".into() });
     let r = build(&w, &parse_arbys(ARBYS), &n, now(), Lang::Es);
-    assert_eq!(r.fissures[0].node, "Fornax");
+    assert_eq!(r.fissures.iter().find(|f| f.steel).unwrap().node, "Fornax");
     assert_eq!(r.baro.unwrap().location, "Relé Kronia (Saturno)");
     assert_eq!(r.arbitration.unwrap().node, "Ose (Europa)");
     assert_eq!(r.next_arbitrations[0].node, "Galatea (Neptuno)");
@@ -117,4 +117,39 @@ fn english_keeps_original_names() {
     let cur = r.arbitration.unwrap();
     assert_eq!((cur.node.as_str(), cur.mission.as_str()), ("Ose (Europa)", "Interception"));
     assert_eq!(r.next_arbitrations[0].node, "Galatea (Neptune)");
+}
+
+#[test]
+fn official_worldstate_fissures_are_parsed() {
+    let json = r#"{"Time":1797786000,"ActiveMissions":[
+        {"Node":"SolNode66","MissionType":"MT_INTEL","Modifier":"VoidT1","Hard":true,
+         "Activation":{"$date":{"$numberLong":"1797780000000"}},"Expiry":{"$date":{"$numberLong":"1797790000000"}}},
+        {"Node":"SolNode1","MissionType":"MT_SURVIVAL","Modifier":"VoidT5",
+         "Activation":{"$date":{"$numberLong":"1797780000000"}},"Expiry":{"$date":{"$numberLong":"1797791000000"}}},
+        {"Node":"SolNode2","MissionType":"MT_WEIRD_NEW","Modifier":"NotAFissure",
+         "Expiry":{"$date":{"$numberLong":"1797791000000"}}}
+    ],"VoidStorms":[{"Node":"CrewBattleNode1","ActiveMissionTier":"VoidT1"}]}"#;
+    let f = wfm_core::world::parse_official_fissures(json).unwrap();
+    assert_eq!(f.len(), 2);
+    assert_eq!(f[0].node, "SolNode66");
+    assert_eq!(f[0].mission_type, "Spy");
+    assert_eq!(f[0].tier, "Lith");
+    assert!(f[0].is_hard);
+    assert_eq!(f[0].expiry.unwrap().timestamp_millis(), 1797790000000);
+    assert_eq!(f[1].tier, "Requiem");
+    assert_eq!(f[1].mission_type, "Survival");
+    assert!(!f[1].is_hard);
+    assert!(wfm_core::world::parse_official_fissures("not json").is_none());
+}
+
+#[test]
+fn fissures_include_normal_and_steel_path_with_flag() {
+    let mut w = ws();
+    w.fissures.clear();
+    w.fissures.push(serde_json::from_str(r#"{"expiry":"2026-12-20T07:10:00.000Z","node":"Ose (Europa)","missionType":"Survival","tier":"Lith","isHard":false}"#).unwrap());
+    w.fissures.push(serde_json::from_str(r#"{"expiry":"2026-12-20T07:10:00.000Z","node":"Ose (Europa)","missionType":"Survival","tier":"Meso","isHard":true}"#).unwrap());
+    let f = build(&w, &[], &nodes(), now(), Lang::En).fissures;
+    assert_eq!(f.len(), 2);
+    assert!(!f[0].steel);
+    assert!(f[1].steel);
 }

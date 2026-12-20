@@ -155,6 +155,7 @@ fn main() {
             presence::presence_auto,
             commands::set_language,
             commands::finish_welcome,
+            commands::set_fissure_mode,
             sell::my_orders,
             sell::suggest_price,
             sell::create_order,

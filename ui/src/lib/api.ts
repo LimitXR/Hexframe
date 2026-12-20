@@ -34,6 +34,7 @@ export const api = {
   rotations: (force: boolean) => invoke<Rotations>("rotations", { force }),
   setLanguage: (language: "en" | "es") => invoke<Settings>("set_language", { language }),
   finishWelcome: () => invoke<Settings>("finish_welcome"),
+  setFissureMode: (mode: "normal" | "steel") => invoke<Settings>("set_fissure_mode", { mode }),
   account: () => invoke<Account>("account_status"),
   loginStart: () => invoke<void>("login_start"),
   logout: () => invoke<Account>("logout"),

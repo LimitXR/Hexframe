@@ -64,6 +64,7 @@ fn settings_defaults() {
     assert!(!s.first_run_done);
     assert_eq!(s.language, "en", "inglés por defecto");
     assert!(!s.welcome_done);
+    assert_eq!(s.fissure_mode, "steel", "fisuras: Camino de Acero por defecto");
 }
 
 #[test]

@@ -109,6 +109,7 @@ export interface Settings {
   hotkey: string;
   language: string;
   welcome_done: boolean;
+  fissure_mode: "normal" | "steel";
   autostart: boolean;
   first_run_done: boolean;
   hotkey_error?: string | null;
@@ -131,7 +132,7 @@ export interface Rotations {
   cycles: CycleView[];
   baro: { active: boolean; location: string; activation: number; expiry: number } | null;
   /** Fisuras del Vacío del Camino de Acero. */
-  fissures: { node: string; tier: string; mission: string; expiry: number }[];
+  fissures: { node: string; steel: boolean; tier: string; mission: string; expiry: number }[];
   arbitration: ArbiView | null;
   next_arbitrations: ArbiView[];
   daily_reset: number;
