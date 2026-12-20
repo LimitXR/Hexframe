@@ -1,12 +1,12 @@
 name: Release
 
 # Builds the Windows installer on GitHub (never on a personal PC). Run it from
-# the Actions tab ("Run workflow") or by pushing a v* tag. It creates a draft
+# the Actions tab ("Run workflow"). It creates a draft
 # release named after the version in src-tauri/tauri.conf.json. If SignPath is
 # configured, the installer is signed first.
+# Only run by hand: publishing a release creates its tag, and a tag trigger would
+# rebuild a version that is already out.
 on:
-  push:
-    tags: ["v*"]
   workflow_dispatch:
 
 permissions:
