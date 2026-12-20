@@ -18,6 +18,10 @@ pub enum ApiError {
     Network(String),
     #[error("demasiadas consultas, espera un momento")]
     RateLimited,
+    #[error("tu sesión de warframe.market venció: volvé a iniciar sesión")]
+    Unauthorized,
+    #[error("warframe.market rechazó el pedido: {0}")]
+    Rejected(String),
     #[error("el servidor respondió {0}")]
     Status(u16),
     #[error("respuesta inesperada: {0}")]
@@ -61,12 +65,30 @@ impl ApiClient {
     }
 
     async fn get<T: DeserializeOwned>(&self, path: &str, lang: Option<&str>) -> Result<T, ApiError> {
+        self.send(reqwest::Method::GET, path, lang, None, None::<&()>).await
+    }
+
+    /// Pedido con reintentos ante 429. `token` va como `Authorization: Bearer`.
+    pub(crate) async fn send<T: DeserializeOwned, B: Serialize + ?Sized>(
+        &self,
+        method: reqwest::Method,
+        path: &str,
+        lang: Option<&str>,
+        token: Option<&str>,
+        body: Option<&B>,
+    ) -> Result<T, ApiError> {
         let mut wait = self.backoff;
         for attempt in 0..=MAX_RETRIES {
             self.limiter.until_ready().await;
-            let mut req = self.http.get(format!("{}{}", self.base, path)).header("Platform", "pc");
+            let mut req = self.http.request(method.clone(), format!("{}{}", self.base, path)).header("Platform", "pc");
             if let Some(l) = lang {
                 req = req.header("Language", l);
+            }
+            if let Some(t) = token {
+                req = req.bearer_auth(t);
+            }
+            if let Some(b) = body {
+                req = req.json(b);
             }
             let resp = req.send().await.map_err(|e| ApiError::Network(e.to_string()))?;
             let status = resp.status().as_u16();
@@ -77,6 +99,13 @@ impl ApiClient {
                 tokio::time::sleep(wait).await;
                 wait *= 2;
                 continue;
+            }
+            if status == 401 || (status == 403 && token.is_some() && path == "/me") {
+                return Err(ApiError::Unauthorized);
+            }
+            if token.is_some() && (status == 400 || status == 403 || status == 409 || status == 422) {
+                let text = resp.text().await.unwrap_or_default();
+                return Err(ApiError::Rejected(rejection_reason(&text, status)));
             }
             if !resp.status().is_success() {
                 return Err(ApiError::Status(status));
@@ -103,6 +132,18 @@ impl ApiClient {
     pub async fn versions(&self) -> Result<serde_json::Value, ApiError> {
         self.get("/versions", None).await
     }
+}
+
+/// Motivo legible de un 400/403: el campo `error` de la respuesta si viene, si no el código.
+fn rejection_reason(body: &str, status: u16) -> String {
+    serde_json::from_str::<serde_json::Value>(body)
+        .ok()
+        .and_then(|v| v.get("error").cloned())
+        .map(|e| match e {
+            serde_json::Value::String(s) => s,
+            other => other.to_string(),
+        })
+        .unwrap_or_else(|| format!("código {status}"))
 }
 
 /// Carga el catálogo: caché si `/versions` no cambió; descarga si cambió;

@@ -3,14 +3,53 @@
   import { api, errorText } from "../lib/api";
   import { showToast } from "../lib/nav.svelte";
   import { hotkeyFromEvent } from "../lib/hotkey";
-  import type { Settings } from "../lib/types";
+  import { listen } from "@tauri-apps/api/event";
+  import type { Account, Settings } from "../lib/types";
 
   let { onsaved }: { onsaved: (s: Settings) => void } = $props();
   let s = $state<Settings | null>(null);
   let capturing = $state(false);
   let error = $state<string | null>(null);
 
-  onMount(async () => (s = await api.settings()));
+  let account = $state<Account | null>(null);
+  let waitingLogin = $state(false);
+  let accountError = $state<string | null>(null);
+
+  onMount(() => {
+    api.settings().then((v) => (s = v));
+    refreshAccount();
+    const un = [
+      listen("account-changed", () => {
+        waitingLogin = false;
+        refreshAccount();
+      }),
+      listen("login-closed", () => (waitingLogin = false)),
+    ];
+    return () => un.forEach((p) => p.then((f) => f()));
+  });
+
+  async function refreshAccount() {
+    try {
+      account = await api.account();
+    } catch (e) {
+      accountError = errorText(e);
+    }
+  }
+
+  async function login() {
+    accountError = null;
+    try {
+      await api.loginStart();
+      waitingLogin = true;
+    } catch (e) {
+      accountError = errorText(e);
+    }
+  }
+
+  async function logout() {
+    account = await api.logout();
+    showToast("Sesión cerrada");
+  }
 
   function capture(e: KeyboardEvent) {
     if (!capturing || !s) return;
@@ -43,6 +82,27 @@
 
 <section class="wrap">
   <h1>Configuración</h1>
+  <div class="account" aria-labelledby="acc-title">
+    <h2 id="acc-title">Cuenta de warframe.market</h2>
+    {#if account?.logged_in}
+      <p class="acc-line">
+        Sesión iniciada{#if account.name} como <strong>{account.name}</strong>{/if}.
+        {#if account.error}<span class="help">No pude comprobarla: {account.error}</span>{/if}
+      </p>
+      <div><button class="btn" type="button" onclick={logout}>Cerrar sesión</button></div>
+    {:else}
+      <p class="help">
+        Para vender, iniciá sesión con la página oficial: entrás como siempre (Steam, Google o email).
+        Hexframe solo guarda la sesión en tu PC, nunca tu contraseña.
+      </p>
+      <div>
+        <button class="btn primary" type="button" onclick={login}>
+          {waitingLogin ? "Esperando que inicies sesión…" : "Iniciar sesión"}
+        </button>
+      </div>
+    {/if}
+    {#if accountError}<span class="err" role="alert">{accountError}</span>{/if}
+  </div>
   {#if s}
     <form onsubmit={save}>
       <div class="field">
@@ -88,6 +148,23 @@
   h1 {
     margin: 0 0 var(--s4);
     font: 600 var(--t-xl) / 1.2 var(--font-display);
+  }
+  .account {
+    display: grid;
+    gap: var(--s3);
+    padding-bottom: var(--s5);
+    margin-bottom: var(--s5);
+    border-bottom: 1px solid var(--line);
+  }
+  h2 {
+    margin: 0;
+    font: 600 var(--t-md) / 1.3 var(--font-display);
+  }
+  .acc-line {
+    margin: 0;
+  }
+  .account .help {
+    font-size: var(--t-sm);
   }
   form {
     display: grid;

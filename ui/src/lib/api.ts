@@ -1,6 +1,6 @@
 // Wrappers tipados de los comandos de Tauri.
 import { invoke } from "@tauri-apps/api/core";
-import type { Rotations, Cart, CatalogStatus, Favorite, Item, OrderRow, RankMode, SearchResult, SetComparison, Settings, StatusFilter } from "./types";
+import type { Account, Rotations, Cart, CatalogStatus, Favorite, Item, OrderRow, RankMode, SearchResult, SetComparison, Settings, StatusFilter } from "./types";
 
 export const api = {
   catalogStatus: () => invoke<CatalogStatus>("catalog_status"),
@@ -34,6 +34,9 @@ export const api = {
   windowMode: () => invoke<"overlay" | "window">("window_mode"),
   rotations: (force: boolean) => invoke<Rotations>("rotations", { force }),
   takePendingItem: () => invoke<string | null>("take_pending_item"),
+  account: () => invoke<Account>("account_status"),
+  loginStart: () => invoke<void>("login_start"),
+  logout: () => invoke<Account>("logout"),
 };
 
 /** Texto legible de un error devuelto por un comando. */

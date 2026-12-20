@@ -12,3 +12,4 @@ pub mod api;
 pub mod alerts;
 pub mod images;
 pub mod world;
+pub mod account;

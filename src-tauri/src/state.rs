@@ -45,6 +45,8 @@ pub struct AppState {
     pub pending_item: Mutex<Option<String>>,
     /// Rotaciones: se refresca como mucho cada WORLD_TTL.
     pub world: tokio::sync::Mutex<WorldCache>,
+    /// Sesión de warframe.market (token en el almacén de Windows).
+    pub account: tokio::sync::Mutex<crate::account::AccountState>,
 }
 
 /// Cada cuánto se vuelve a pedir el estado del mundo.
@@ -79,6 +81,7 @@ impl AppState {
             alert_tracker: Mutex::new(AlertTracker::default()),
             pending_item: Mutex::new(None),
             world: tokio::sync::Mutex::new(WorldCache::default()),
+            account: tokio::sync::Mutex::new(Default::default()),
         }
     }
 

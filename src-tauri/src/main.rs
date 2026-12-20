@@ -1,6 +1,7 @@
 // Sin ventana de consola en Windows (release).
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod account;
 mod alerts_task;
 mod commands;
 mod overlay;
@@ -135,6 +136,9 @@ fn main() {
             commands::window_mode,
             commands::rotations,
             commands::take_pending_item,
+            account::account_status,
+            account::login_start,
+            account::logout,
         ])
         .run(tauri::generate_context!())
         .expect("error al iniciar la app");

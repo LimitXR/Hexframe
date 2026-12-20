@@ -137,3 +137,10 @@ export interface Rotations {
   weekly_reset: number;
   error: string | null;
 }
+
+export interface Account {
+  logged_in: boolean;
+  name: string | null;
+  slug: string | null;
+  error: string | null;
+}
