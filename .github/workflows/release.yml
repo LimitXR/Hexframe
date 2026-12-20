@@ -1,8 +1,9 @@
 name: Release
 
-# Builds the Windows installer on GitHub (never on a personal PC) when a v* tag
-# is pushed. If SignPath is configured, the installer is signed before it is
-# attached to a draft release.
+# Builds the Windows installer on GitHub (never on a personal PC). Run it from
+# the Actions tab ("Run workflow") or by pushing a v* tag. It creates a draft
+# release named after the version in src-tauri/tauri.conf.json. If SignPath is
+# configured, the installer is signed first.
 on:
   push:
     tags: ["v*"]
@@ -38,6 +39,14 @@ jobs:
 
       - name: Build installer
         run: npm run build
+
+      - name: Read version
+        id: version
+        shell: pwsh
+        run: |
+          $v = (Get-Content src-tauri/tauri.conf.json -Raw | ConvertFrom-Json).version
+          "tag=v$v" >> $env:GITHUB_OUTPUT
+          "prerelease=$($v.Contains('-').ToString().ToLower())" >> $env:GITHUB_OUTPUT
 
       - name: Find installer
         id: find
@@ -75,10 +84,11 @@ jobs:
           else { "path=${{ steps.find.outputs.path }}" >> $env:GITHUB_OUTPUT }
 
       - name: Draft release
-        if: startsWith(github.ref, 'refs/tags/')
         uses: softprops/action-gh-release@v2
         with:
           draft: true
-          prerelease: ${{ contains(github.ref_name, '-') }}
-          name: Hexframe ${{ github.ref_name }}
+          tag_name: ${{ steps.version.outputs.tag }}
+          target_commitish: ${{ github.sha }}
+          prerelease: ${{ steps.version.outputs.prerelease }}
+          name: Hexframe ${{ steps.version.outputs.tag }}
           files: ${{ steps.pick.outputs.path }}
