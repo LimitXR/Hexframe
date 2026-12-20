@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { tr, i18n } from "../lib/i18n.svelte";
   import { onMount } from "svelte";
   import { listen } from "@tauri-apps/api/event";
   import { api, errorText } from "../lib/api";
@@ -79,13 +80,13 @@
     const v = Math.floor(Number(raw));
     if (!v || v < 1) {
       input.value = String(o[field]);
-      showToast(field === "platinum" ? "El precio tiene que ser al menos 1" : "La cantidad tiene que ser al menos 1");
+      showToast(field === "platinum" ? tr("El precio tiene que ser al menos 1", "Price must be at least 1") : tr("La cantidad tiene que ser al menos 1", "Quantity must be at least 1"));
       return;
     }
     if (v === o[field]) return;
     act(o, async () => {
       replace(await api.updateMyOrder(o.id, o.slug, { [field]: v }));
-      showToast(field === "platinum" ? `Precio de ${o.name}: ${v} platino` : `Cantidad de ${o.name}: ${v}`);
+      showToast(field === "platinum" ? tr(`Precio de ${o.name}: ${v} platino`, `${o.name} price: ${v} platinum`) : tr(`Cantidad de ${o.name}: ${v}`, `${o.name} quantity: ${v}`));
     });
   }
 
@@ -100,7 +101,7 @@
       await api.closeMyOrder(o.id, o.slug);
       if (o.quantity <= 1) orders = (orders ?? []).filter((x) => x.id !== o.id);
       else replace({ ...o, quantity: o.quantity - 1 });
-      showToast(`Vendiste 1 ${o.name}`);
+      showToast(tr(`Vendiste 1 ${o.name}`, `Sold 1 ${o.name}`));
     });
   }
 
@@ -109,7 +110,7 @@
     act(o, async () => {
       await api.deleteMyOrder(o.id, o.slug);
       orders = (orders ?? []).filter((x) => x.id !== o.id);
-      showToast(`Orden de ${o.name} borrada`);
+      showToast(tr(`Orden de ${o.name} borrada`, `${o.name} order deleted`));
     });
   }
 
@@ -124,13 +125,13 @@
 
 <section class="wrap">
   <div class="top">
-    <h1>Mis órdenes</h1>
+    <h1>{tr("Mis órdenes", "My orders")}</h1>
     {#if loggedIn}
-      <div class="seg" role="tablist" aria-label="Tipo de orden">
-        <button role="tab" aria-selected={kind === "sell"} onclick={() => (kind = "sell")}>Venta <span class="n">{counts.sell}</span></button>
-        <button role="tab" aria-selected={kind === "buy"} onclick={() => (kind = "buy")}>Compra <span class="n">{counts.buy}</span></button>
+      <div class="seg" role="tablist" aria-label={tr("Tipo de orden", "Order type")}>
+        <button role="tab" aria-selected={kind === "sell"} onclick={() => (kind = "sell")}>{tr("Venta", "Selling")} <span class="n">{counts.sell}</span></button>
+        <button role="tab" aria-selected={kind === "buy"} onclick={() => (kind = "buy")}>{tr("Compra", "Buying")} <span class="n">{counts.buy}</span></button>
       </div>
-      <button class="btn" onclick={load} disabled={loading}>{loading ? "Actualizando…" : "Actualizar"}</button>
+      <button class="btn" onclick={load} disabled={loading}>{loading ? tr("Actualizando…", "Refreshing…") : tr("Actualizar", "Refresh")}</button>
     {/if}
   </div>
 
@@ -140,28 +141,28 @@
 
   {#if accountState.account && !loggedIn}
     <div class="empty">
-      <p class="t">Iniciá sesión para ver tus órdenes</p>
-      <p>Se abre la página oficial de warframe.market: entrás como siempre (Steam, Google o email). Hexframe solo guarda la sesión en tu PC.</p>
-      <button class="btn primary" onclick={login}>Iniciar sesión</button>
+      <p class="t">{tr("Iniciá sesión para ver tus órdenes", "Sign in to see your orders")}</p>
+      <p>{tr("Se abre la página oficial de warframe.market: entrás como siempre (Steam, Google o email). Hexframe solo guarda la sesión en tu PC.", "The official warframe.market page opens: sign in as usual (Steam, Google or email). Hexframe only keeps the session on your PC.")}</p>
+      <button class="btn primary" onclick={login}>{tr("Iniciar sesión", "Sign in")}</button>
     </div>
   {:else if orders && !shown.length}
     <div class="empty">
-      <p class="t">{kind === "sell" ? "No tenés órdenes de venta" : "No tenés órdenes de compra"}</p>
+      <p class="t">{kind === "sell" ? tr("No tenés órdenes de venta", "You have no sell orders") : tr("No tenés órdenes de compra", "You have no buy orders")}</p>
       {#if kind === "sell"}
-        <p>Buscá un artículo y tocá <strong>Vender</strong> en su ficha para publicarlo.</p>
-        <button class="btn" onclick={() => go({ name: "search" })}>Buscar un artículo</button>
+        {#if i18n.lang === "es"}<p>Buscá un artículo y tocá <strong>Vender</strong> en su ficha para publicarlo.</p>{:else}<p>Find an item and click <strong>Sell</strong> on its page to list it.</p>{/if}
+        <button class="btn" onclick={() => go({ name: "search" })}>{tr("Buscar un artículo", "Find an item")}</button>
       {/if}
     </div>
   {:else if orders}
     <table>
       <thead>
         <tr>
-          <th scope="col">Artículo</th>
-          <th scope="col" class="r">Precio</th>
-          {#if kind === "sell"}<th scope="col" class="r">Más barato en el juego</th>{/if}
-          <th scope="col" class="c">Cant.</th>
+          <th scope="col">{tr("Artículo", "Item")}</th>
+          <th scope="col" class="r">{tr("Precio", "Price")}</th>
+          {#if kind === "sell"}<th scope="col" class="r">{tr("Más barato en el juego", "Cheapest in game")}</th>{/if}
+          <th scope="col" class="c">{tr("Cant.", "Qty")}</th>
           <th scope="col" class="c">Visible</th>
-          <th scope="col"><span class="sr-only">Acciones</span></th>
+          <th scope="col"><span class="sr-only">{tr("Acciones", "Actions")}</span></th>
         </tr>
       </thead>
       <tbody>
@@ -174,30 +175,30 @@
                   {#if o.slug}
                     <button class="link" onclick={() => go({ name: "item", slug: o.slug })}>{o.name}</button>
                   {:else}{o.name}{/if}
-                  {#if o.max_rank !== null}<span class="sub">Rango {o.rank ?? 0} de {o.max_rank}</span>{/if}
+                  {#if o.max_rank !== null}<span class="sub">{tr(`Rango ${o.rank ?? 0} de ${o.max_rank}`, `Rank ${o.rank ?? 0} of ${o.max_rank}`)}</span>{/if}
                 </span>
               </div>
             </td>
             <td class="r">
-              <label class="sr-only" for="p-{o.id}">Precio de {o.name}</label>
+              <label class="sr-only" for="p-{o.id}">{tr(`Precio de ${o.name}`, `${o.name} price`)}</label>
               <input id="p-{o.id}" class="input num price" type="number" min="1" value={o.platinum} disabled={busy[o.id]}
                 onchange={(e) => setNumber(o, "platinum", e.currentTarget.value, e.currentTarget)} />
             </td>
             {#if kind === "sell"}
               <td class="r">
                 {#if !(o.id in floor)}<span class="muted">…</span>
-                {:else if floor[o.id] === null}<span class="muted">Nadie</span>
+                {:else if floor[o.id] === null}<span class="muted">{tr("Nadie", "Nobody")}</span>
                 {:else}<span class={{ under: (floor[o.id] ?? 0) < o.platinum }}><Price value={floor[o.id] ?? 0} /></span>{/if}
               </td>
             {/if}
             <td class="c">
-              <label class="sr-only" for="q-{o.id}">Cantidad de {o.name}</label>
+              <label class="sr-only" for="q-{o.id}">{tr(`Cantidad de ${o.name}`, `${o.name} quantity`)}</label>
               <input id="q-{o.id}" class="input num qty" type="number" min="1" value={o.quantity} disabled={busy[o.id]}
                 onchange={(e) => setNumber(o, "quantity", e.currentTarget.value, e.currentTarget)} />
             </td>
             <td class="c">
               <button class="btn ghost iconbtn" onclick={() => toggleVisible(o)} disabled={busy[o.id]}
-                aria-pressed={o.visible} aria-label={o.visible ? `Ocultar ${o.name}` : `Mostrar ${o.name}`} title={o.visible ? "Visible: tocá para ocultarla" : "Oculta: tocá para mostrarla"}>
+                aria-pressed={o.visible} aria-label={o.visible ? tr(`Ocultar ${o.name}`, `Hide ${o.name}`) : tr(`Mostrar ${o.name}`, `Show ${o.name}`)} title={o.visible ? tr("Visible: tocá para ocultarla", "Visible: click to hide it") : tr("Oculta: tocá para mostrarla", "Hidden: click to show it")}>
                 {#if o.visible}
                   <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z" fill="none" stroke="currentColor" stroke-width="1.7" /><circle cx="12" cy="12" r="2.8" fill="none" stroke="currentColor" stroke-width="1.7" /></svg>
                 {:else}
@@ -207,14 +208,14 @@
             </td>
             <td class="actions">
               {#if confirmDelete === o.id}
-                <span class="confirm">¿Borrar la orden de {o.name}?</span>
-                <button class="btn danger" onclick={() => remove(o)}>Borrar orden</button>
-                <button class="btn ghost" onclick={() => (confirmDelete = null)}>Cancelar</button>
+                <span class="confirm">{tr(`¿Borrar la orden de ${o.name}?`, `Delete the ${o.name} order?`)}</span>
+                <button class="btn danger" onclick={() => remove(o)}>{tr("Borrar orden", "Delete order")}</button>
+                <button class="btn ghost" onclick={() => (confirmDelete = null)}>{tr("Cancelar", "Cancel")}</button>
               {:else}
                 {#if kind === "sell"}
-                  <button class="btn" onclick={() => sold(o)} disabled={busy[o.id]} title="Marca 1 unidad como vendida">Vendido</button>
+                  <button class="btn" onclick={() => sold(o)} disabled={busy[o.id]} title={tr("Marca 1 unidad como vendida", "Marks 1 unit as sold")}>{tr("Vendido", "Sold")}</button>
                 {/if}
-                <button class="btn ghost iconbtn" onclick={() => (confirmDelete = o.id)} disabled={busy[o.id]} aria-label="Borrar la orden de {o.name}" title="Borrar orden">
+                <button class="btn ghost iconbtn" onclick={() => (confirmDelete = o.id)} disabled={busy[o.id]} aria-label={tr(`Borrar la orden de ${o.name}`, `Delete the ${o.name} order`)} title={tr("Borrar orden", "Delete order")}>
                   <svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><path d="M5 7h14M10 7V5h4v2M7 7l1 12h8l1-12" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" /></svg>
                 </button>
               {/if}
@@ -224,7 +225,7 @@
       </tbody>
     </table>
   {:else if loading}
-    <p class="muted">Cargando tus órdenes…</p>
+    <p class="muted">{tr("Cargando tus órdenes…", "Loading your orders…")}</p>
   {/if}
 </section>
 

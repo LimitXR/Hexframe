@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { tr } from "../lib/i18n.svelte";
   import { onMount } from "svelte";
   import { go } from "../lib/nav.svelte";
   import { clock, rot, loadRotations, refreshIfDue, countdown, stateTone } from "../lib/rotations.svelte";
@@ -15,11 +16,11 @@
 
 <section class="panel" aria-labelledby="rs-title">
   <div class="panel-head">
-    <h2 id="rs-title">Rotaciones</h2>
-    <button class="btn ghost small" onclick={() => go({ name: "rotations" })}>Ver todo</button>
+    <h2 id="rs-title">{tr("Rotaciones", "Rotations")}</h2>
+    <button class="btn ghost small" onclick={() => go({ name: "rotations" })}>{tr("Ver todo", "See all")}</button>
   </div>
   {#if !d}
-    <p class="muted">{rot.error ?? "Cargando rotaciones…"}</p>
+    <p class="muted">{rot.error ?? tr("Cargando rotaciones…", "Loading rotations…")}</p>
   {:else}
     <ul class="rows">
       {#each d.cycles as c (c.key)}
@@ -31,30 +32,30 @@
       {/each}
       {#if d.arbitration}
         <li>
-          <span class="place">Arbitraje</span>
+          <span class="place">{tr("Arbitraje", "Arbitration")}</span>
           <span class="state plain" title="{d.arbitration.node}, {d.arbitration.mission}">{d.arbitration.node}</span>
           <span class="num t">{countdown(d.arbitration.end, clock.now)}</span>
         </li>
       {/if}
       <li>
-        <span class="place">Fisuras (Acero)</span>
-        <span class="state plain">{d.fissures.length ? `${d.fissures.length} activas` : "Ninguna activa"}</span>
+        <span class="place">{tr("Fisuras (Acero)", "Fissures (Steel Path)")}</span>
+        <span class="state plain">{d.fissures.length ? tr(`${d.fissures.length} activas`, `${d.fissures.length} active`) : tr("Ninguna activa", "None active")}</span>
         <span class="num t"></span>
       </li>
       {#if d.baro}
         <li>
           <span class="place">Baro Ki'Teer</span>
-          <span class="state plain">{d.baro.activation <= clock.now ? "Se va en" : "Llega en"}</span>
+          <span class="state plain">{d.baro.activation <= clock.now ? tr("Se va en", "Leaves in") : tr("Llega en", "Arrives in")}</span>
           <span class="num t gold">{countdown(d.baro.activation <= clock.now ? d.baro.expiry : d.baro.activation, clock.now)}</span>
         </li>
       {/if}
       <li>
-        <span class="place">Reinicio diario</span>
+        <span class="place">{tr("Reinicio diario", "Daily reset")}</span>
         <span class="state plain"></span>
         <span class="num t">{countdown(d.daily_reset, clock.now)}</span>
       </li>
       <li>
-        <span class="place">Reinicio semanal</span>
+        <span class="place">{tr("Reinicio semanal", "Weekly reset")}</span>
         <span class="state plain"></span>
         <span class="num t">{countdown(d.weekly_reset, clock.now)}</span>
       </li>

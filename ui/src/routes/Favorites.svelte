@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { tr } from "../lib/i18n.svelte";
   import { onMount } from "svelte";
   import { api, errorText } from "../lib/api";
   import { go, showToast } from "../lib/nav.svelte";
@@ -19,33 +20,25 @@
   }
   onMount(load);
 
-  async function saveTarget(f: Favorite, raw: string) {
-    const n = raw.trim() === "" ? null : Math.max(1, Math.floor(Number(raw)));
-    if (n !== null && !Number.isFinite(n)) return;
-    await api.setTargetPrice(f.slug, f.rank_mode, n);
-    f.target_price = n;
-    showToast(n === null ? "Aviso desactivado" : `Te aviso si baja de ${n} p`);
-  }
-
   async function remove(f: Favorite) {
     await api.toggleFavorite(f.slug, f.rank_mode);
     favs = favs?.filter((x) => x !== f) ?? null;
-    showToast("Quitado de favoritos");
+    showToast(tr("Quitado de favoritos", "Removed from favorites"));
   }
 
-  const rankLabel = (f: Favorite) => (f.rank_mode === "Max" ? "Maxeado" : f.rank_mode === "Lowest" ? "Rango 0" : null);
+  const rankLabel = (f: Favorite) => (f.rank_mode === "Max" ? tr("Maxeado", "Maxed") : f.rank_mode === "Lowest" ? tr("Rango 0", "Rank 0") : null);
 </script>
 
 <section class="wrap">
-  <h1>Favoritos</h1>
+  <h1>{tr("Favoritos", "Favorites")}</h1>
   {#if error}<p class="muted">{error}</p>{/if}
   {#if favs === null}
-    <p class="muted">Buscando los precios actuales…</p>
+    <p class="muted">{tr("Buscando los precios actuales…", "Getting current prices…")}</p>
   {:else if !favs.length}
     <div class="empty">
-      <p class="t">Todavía no tienes favoritos</p>
-      <p>Abre un artículo y toca la estrella. Luego puedes pedir que te avise cuando baje de un precio.</p>
-      <button class="btn" onclick={() => go({ name: "search" })}>Buscar un artículo</button>
+      <p class="t">{tr("Todavía no tienes favoritos", "No favorites yet")}</p>
+      <p>{tr("Abre un artículo y toca la estrella para guardarlo acá con su precio actual.", "Open an item and tap the star to keep it here with its current price.")}</p>
+      <button class="btn" onclick={() => go({ name: "search" })}>{tr("Buscar un artículo", "Search for an item")}</button>
     </div>
   {:else}
     <ul>
@@ -59,31 +52,15 @@
             </span>
           </button>
           <div class="now">
-            <span class="muted small">Más barato ahora</span>
+            <span class="muted small">{tr("Más barato ahora", "Cheapest now")}</span>
             <Price value={f.lowest_price} />
           </div>
-          <label class="field target">
-            Avísame si baja de
-            <span class="with-unit">
-              <input
-                class="input num"
-                type="number"
-                min="1"
-                inputmode="numeric"
-                value={f.target_price ?? ""}
-                placeholder="Sin aviso"
-                onchange={(e) => saveTarget(f, e.currentTarget.value)}
-              />
-              <span class="unit">p</span>
-            </span>
-          </label>
-          <button class="btn ghost" onclick={() => remove(f)} aria-label="Quitar {f.name} de favoritos" title="Quitar de favoritos">
+          <button class="btn ghost" onclick={() => remove(f)} aria-label={tr(`Quitar ${f.name} de favoritos`, `Remove ${f.name} from favorites`)} title={tr("Quitar de favoritos", "Remove from favorites")}>
             <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round" /></svg>
           </button>
         </li>
       {/each}
     </ul>
-    <p class="muted small foot">Los avisos se revisan en segundo plano mientras la app está abierta en la bandeja.</p>
   {/if}
 </section>
 
@@ -103,7 +80,7 @@
   }
   .fav {
     display: grid;
-    grid-template-columns: 1fr auto 168px auto;
+    grid-template-columns: 1fr auto auto;
     align-items: center;
     gap: var(--s4);
     padding: var(--s3) 0;
@@ -131,25 +108,11 @@
     flex-direction: column;
     align-items: flex-end;
   }
-  .with-unit {
-    display: flex;
-    align-items: center;
-    gap: var(--s1);
-  }
-  .with-unit .input {
-    width: 100%;
-  }
-  .unit {
-    color: var(--muted);
-  }
   .muted {
     color: var(--muted);
   }
   .small {
     font-size: var(--t-xs);
-  }
-  .foot {
-    margin-top: var(--s4);
   }
   .empty {
     color: var(--muted);

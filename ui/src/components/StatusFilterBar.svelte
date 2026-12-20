@@ -1,14 +1,15 @@
 <script lang="ts">
   import type { StatusFilter } from "../lib/types";
   let { value, onchange }: { value: StatusFilter; onchange: (v: StatusFilter) => void } = $props();
-  const options: { v: StatusFilter; label: string; dot: string }[] = [
-    { v: "all", label: "Todos", dot: "all" },
-    { v: "online", label: "Conectado", dot: "online" },
-    { v: "ingame", label: "En el juego", dot: "ingame" },
-  ];
+  import { tr } from "../lib/i18n.svelte";
+  const options = $derived<{ v: StatusFilter; label: string; dot: string }[]>([
+    { v: "all", label: tr("Todos", "All"), dot: "all" },
+    { v: "online", label: tr("Conectado", "Online"), dot: "online" },
+    { v: "ingame", label: tr("En el juego", "In game"), dot: "ingame" },
+  ]);
 </script>
 
-<div class="seg" role="radiogroup" aria-label="Estado">
+<div class="seg" role="radiogroup" aria-label={tr("Estado", "Status")}>
   {#each options as o}
     <button role="radio" aria-checked={value === o.v} class={["opt", { on: value === o.v }]} onclick={() => onchange(o.v)}>
       <span class="dot {o.dot}" aria-hidden="true"></span>{o.label}

@@ -45,7 +45,7 @@ fn load_token() -> Option<String> {
 }
 
 fn save_token(token: &str) -> Result<(), String> {
-    entry().ok_or("No pude abrir el almacén de credenciales")?.set_password(token).map_err(|e| e.to_string())
+    entry().ok_or_else(|| wfm_core::i18n::tr("No pude abrir el almacén de credenciales", "Couldn't open the Windows credential store"))?.set_password(token).map_err(|e| e.to_string())
 }
 
 fn delete_token() {
@@ -66,7 +66,7 @@ fn dto(acc: &AccountState) -> AccountDto {
 /// Token vigente para llamar a la API, o error legible si no hay sesión.
 pub async fn token(state: &AppState) -> Result<String, String> {
     ensure_loaded(state).await;
-    state.account.lock().await.token.clone().ok_or_else(|| "Iniciá sesión en warframe.market (Configuración)".into())
+    state.account.lock().await.token.clone().ok_or_else(|| wfm_core::i18n::tr("Iniciá sesión en warframe.market (Configuración)", "Sign in to warframe.market (Settings)").into())
 }
 
 /// Si la API dice que la sesión venció, se borra para pedir login de nuevo.
@@ -133,12 +133,12 @@ pub async fn login_start(app: AppHandle) -> Result<(), String> {
     }
     let url = url::Url::parse(LOGIN_URL).map_err(|e| e.to_string())?;
     WebviewWindowBuilder::new(&app, LOGIN_LABEL, WebviewUrl::External(url))
-        .title("Iniciar sesión en warframe.market")
+        .title(wfm_core::i18n::tr("Iniciar sesión en warframe.market", "Sign in to warframe.market"))
         .inner_size(560.0, 800.0)
         .center()
         .always_on_top(true)
         .build()
-        .map_err(|e| format!("No pude abrir la ventana de inicio de sesión: {e}"))?;
+        .map_err(|e| format!("{}: {e}", wfm_core::i18n::tr("No pude abrir la ventana de inicio de sesión", "Couldn't open the sign-in window")))?;
     let h = app.clone();
     tauri::async_runtime::spawn(async move { watch_login(h).await });
     Ok(())

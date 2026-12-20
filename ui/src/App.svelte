@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { tr, i18n } from "./lib/i18n.svelte";
   import { onMount } from "svelte";
   import { getCurrentWindow } from "@tauri-apps/api/window";
   import { listen } from "@tauri-apps/api/event";
@@ -13,6 +14,7 @@
   import RotationsView from "./routes/Rotations.svelte";
   import MyOrdersView from "./routes/MyOrders.svelte";
   import StatusMenu from "./components/StatusMenu.svelte";
+  import Welcome from "./components/Welcome.svelte";
   import Toast from "./components/Toast.svelte";
   import ErrorBanner from "./components/ErrorBanner.svelte";
 
@@ -20,6 +22,7 @@
   let hotkey = $state("Alt+Shift+M");
   let hotkeyError = $state<string | null>(null);
   let firstRun = $state(false);
+  let welcome = $state(false);
   let input: HTMLInputElement | undefined = $state();
   let mode = $state<"overlay" | "window">("window");
 
@@ -40,8 +43,6 @@
       showToast(toast.pending);
       toast.pending = null;
     }
-    const slug = await api.takePendingItem();
-    if (slug) go({ name: "item", slug });
   }
 
   onMount(() => {
@@ -51,6 +52,7 @@
       hotkey = s.hotkey;
       hotkeyError = s.hotkey_error ?? null;
       firstRun = !localStorage.getItem("wfm-first-run-note");
+      welcome = !s.welcome_done;
     });
     const un = getCurrentWindow().onFocusChanged(({ payload: focused }) => {
       if (focused) onShown();
@@ -92,9 +94,9 @@
   }
 
   const leftTabs = [
-    { name: "search", label: "Inicio", icon: "M4 11.5 12 5l8 6.5V19a1 1 0 0 1-1 1h-4.5v-5h-5v5H5a1 1 0 0 1-1-1Z" },
-    { name: "favorites", label: "Favoritos", icon: "M12 4.5l2.3 4.7 5.2.8-3.8 3.7.9 5.2-4.6-2.4-4.6 2.4.9-5.2L4.5 10l5.2-.8Z" },
-    { name: "rotations", label: "Rotaciones", icon: "M12 4a8 8 0 1 0 8 8M12 8v4l3 2M17 3.5l3 .5-.5 3" },
+    { name: "search", label: ["Inicio", "Home"], icon: "M4 11.5 12 5l8 6.5V19a1 1 0 0 1-1 1h-4.5v-5h-5v5H5a1 1 0 0 1-1-1Z" },
+    { name: "favorites", label: ["Favoritos", "Favorites"], icon: "M12 4.5l2.3 4.7 5.2.8-3.8 3.7.9 5.2-4.6-2.4-4.6 2.4.9-5.2L4.5 10l5.2-.8Z" },
+    { name: "rotations", label: ["Rotaciones", "Rotations"], icon: "M12 4a8 8 0 1 0 8 8M12 8v4l3 2M17 3.5l3 .5-.5 3" },
   ] as const;
   /** Sin sesión, además de abrir la sección abre directamente la ventana de inicio de sesión. */
   async function openOrders() {
@@ -112,6 +114,9 @@
   const gearIcon =
     "M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z";
 
+  const closeLabel = $derived(
+    mode === "overlay" ? tr("Ocultar (Esc)", "Hide (Esc)") : tr("Cerrar (sigue en la bandeja)", "Close (stays in the tray)"),
+  );
   const activeTab = $derived(nav.view.name === "item" ? "search" : nav.view.name);
 </script>
 
@@ -123,23 +128,23 @@
       <span class="mark" aria-hidden="true" data-tauri-drag-region>
         <svg viewBox="0 0 24 24" width="20" height="20"><path d="M12 2 22 12 12 22 2 12Z" fill="none" stroke="currentColor" stroke-width="2" /><path d="M12 8 16 12 12 16 8 12Z" fill="currentColor" /></svg>
       </span>
-      <nav class="tabs" aria-label="Secciones">
+      <nav class="tabs" aria-label={tr("Secciones", "Sections")}>
         {#each leftTabs as t}
           <button class="tab" aria-current={activeTab === t.name ? "page" : undefined} onclick={() => go({ name: t.name })}>
             <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d={t.icon} fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" /></svg>
-            <span class="label">{t.label}</span>
+            <span class="label">{tr(t.label[0], t.label[1])}</span>
           </button>
         {/each}
       </nav>
     </div>
     <label class="search">
-      <span class="sr-only">Buscar artículo</span>
+      <span class="sr-only">{tr("Buscar artículo", "Search items")}</span>
       <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14Zm9 16-4.2-4.2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" /></svg>
       <input
         bind:this={input}
         bind:value={searchState.query}
         oninput={onType}
-        placeholder="Buscar"
+        placeholder={tr("Buscar", "Search")}
         autocomplete="off"
         spellcheck="false"
       />
@@ -148,34 +153,34 @@
       <StatusMenu />
       <button class="tab" aria-current={activeTab === "orders" ? "page" : undefined} onclick={openOrders}>
         <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d={ordersIcon} fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" /></svg>
-        <span class="label">Mis órdenes</span>
+        <span class="label">{tr("Mis órdenes", "My orders")}</span>
       </button>
       <button class="tab" aria-current={activeTab === "cart" ? "page" : undefined} onclick={() => go({ name: "cart" })}>
         <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d={cartIcon} fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" /></svg>
-        <span class="label">Carrito</span>
+        <span class="label">{tr("Carrito", "Cart")}</span>
         {#if cartState.count > 0}
-          <span class="badge" aria-label="{cartState.count} en el carrito">{cartState.count}</span>
+          <span class="badge" aria-label={tr(`${cartState.count} en el carrito`, `${cartState.count} in the cart`)}>{cartState.count}</span>
         {/if}
       </button>
       <div class="win" data-tauri-drag-region>
         <button
           class={["btn ghost iconbtn", { on: activeTab === "settings" }]}
           onclick={() => go({ name: "settings" })}
-          aria-label="Configuración"
-          title="Configuración"
+          aria-label={tr("Configuración", "Settings")}
+          title={tr("Configuración", "Settings")}
         >
           <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d={gearIcon} fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" /></svg>
         </button>
         {#if mode === "window"}
-          <button class="btn ghost iconbtn" onclick={() => api.minimize()} aria-label="Minimizar" title="Minimizar">
+          <button class="btn ghost iconbtn" onclick={() => api.minimize()} aria-label={tr("Minimizar", "Minimize")} title={tr("Minimizar", "Minimize")}>
             <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M6 12h12" stroke="currentColor" stroke-width="2" stroke-linecap="round" /></svg>
           </button>
         {/if}
         <button
           class="btn ghost iconbtn close"
           onclick={() => api.hide()}
-          aria-label={mode === "overlay" ? "Ocultar (Esc)" : "Cerrar (sigue en la bandeja)"}
-          title={mode === "overlay" ? "Ocultar (Esc)" : "Cerrar (sigue en la bandeja)"}
+          aria-label={closeLabel}
+          title={closeLabel}
         >
           <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round" /></svg>
         </button>
@@ -184,19 +189,29 @@
   </header>
 
   {#if hotkeyError}
-    <ErrorBanner text={`El atajo ${hotkey} no está activo: elige otro en Configuración.`} action="Abrir configuración" onaction={() => go({ name: "settings" })} />
+    <ErrorBanner
+      text={tr(`El atajo ${hotkey} no está activo: elige otro en Configuración.`, `The ${hotkey} shortcut isn't active: pick another one in Settings.`)}
+      action={tr("Abrir configuración", "Open settings")} onaction={() => go({ name: "settings" })} />
   {/if}
 
   {#if status.source === "CacheStale"}
-    <ErrorBanner text="Sin conexión con warframe.market: mostrando el catálogo guardado." action="Reintentar" onaction={retry} />
+    <ErrorBanner
+      text={tr("Sin conexión con warframe.market: mostrando el catálogo guardado.", "No connection to warframe.market: showing the saved catalog.")}
+      action={tr("Reintentar", "Retry")} onaction={retry} />
   {:else if status.source === "Error"}
-    <ErrorBanner text="No pude cargar el catálogo de warframe.market. Revisa tu conexión." action="Reintentar" onaction={retry} />
+    <ErrorBanner
+      text={tr("No pude cargar el catálogo de warframe.market. Revisa tu conexión.", "Couldn't load the warframe.market catalog. Check your connection.")}
+      action={tr("Reintentar", "Retry")} onaction={retry} />
   {/if}
 
-  {#if firstRun}
+  {#if firstRun && !welcome}
     <div class="note">
-      <span>Para ver el overlay encima del juego, pon Warframe en <strong>modo ventana sin bordes</strong>. Ábrelo y ciérralo con <kbd>{hotkey}</kbd>.</span>
-      <button class="btn" onclick={dismissFirstRun}>Entendido</button>
+      {#if i18n.lang === "es"}
+        <span>Para ver el overlay encima del juego, pon Warframe en <strong>modo ventana sin bordes</strong>. Ábrelo y ciérralo con <kbd>{hotkey}</kbd>.</span>
+      {:else}
+        <span>To see the overlay over the game, set Warframe to <strong>borderless window</strong> mode. Open and close it with <kbd>{hotkey}</kbd>.</span>
+      {/if}
+      <button class="btn" onclick={dismissFirstRun}>{tr("Entendido", "Got it")}</button>
     </div>
   {/if}
 
@@ -224,6 +239,9 @@
       />
     {/if}
   </main>
+  {#if welcome}
+    <Welcome ondone={() => (welcome = false)} />
+  {/if}
   <Toast />
 </div>
 

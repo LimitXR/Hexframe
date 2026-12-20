@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { tr } from "../lib/i18n.svelte";
   import { onMount } from "svelte";
   import { clock, rot, loadRotations, refreshIfDue, countdown, localTime, stateTone } from "../lib/rotations.svelte";
   import ErrorBanner from "../components/ErrorBanner.svelte";
@@ -15,6 +16,8 @@
     Día: "Noche", Noche: "Día", Cálido: "Frío", Frío: "Cálido", Fass: "Vome", Vome: "Fass",
     Corpus: "Grineer", Grineer: "Corpus",
     Alegría: "Ira", Ira: "Envidia", Envidia: "Pena", Pena: "Miedo", Miedo: "Alegría",
+    Day: "Night", Night: "Day", Warm: "Cold", Cold: "Warm",
+    Joy: "Anger", Anger: "Envy", Envy: "Sorrow", Sorrow: "Fear", Fear: "Joy",
   };
   const d = $derived(rot.data);
   let refreshing = $state(false);
@@ -27,15 +30,15 @@
 
 <section class="page" aria-labelledby="rot-title">
   <div class="head">
-    <h1 id="rot-title">Rotaciones</h1>
+    <h1 id="rot-title">{tr("Rotaciones", "Rotations")}</h1>
     <button class="btn ghost" onclick={refresh} disabled={refreshing}>
       <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 5v6h-6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" /></svg>
-      {refreshing ? "Actualizando…" : "Actualizar"}
+      {refreshing ? tr("Actualizando…", "Refreshing…") : tr("Actualizar", "Refresh")}
     </button>
   </div>
 
   {#if rot.error}
-    <ErrorBanner text={rot.error} action="Reintentar" onaction={refresh} />
+    <ErrorBanner text={rot.error} action={tr("Reintentar", "Retry")} onaction={refresh} />
   {/if}
 
   {#if !d}
@@ -43,33 +46,33 @@
   {:else}
     <div class="row3">
       <article class="card">
-        <h2>Reinicios y Baro</h2>
+        <h2>{tr("Reinicios y Baro", "Resets and Baro")}</h2>
         <dl class="timers">
-          <div><dt>Reinicio diario</dt><dd class="num">{countdown(d.daily_reset, clock.now)}</dd></div>
-          <div><dt>Reinicio semanal</dt><dd class="num">{countdown(d.weekly_reset, clock.now)}</dd></div>
+          <div><dt>{tr("Reinicio diario", "Daily reset")}</dt><dd class="num">{countdown(d.daily_reset, clock.now)}</dd></div>
+          <div><dt>{tr("Reinicio semanal", "Weekly reset")}</dt><dd class="num">{countdown(d.weekly_reset, clock.now)}</dd></div>
           {#if d.baro}
             {#if d.baro.active || d.baro.activation <= clock.now}
-              <div><dt>Baro Ki'Teer se va en</dt><dd class="num gold">{countdown(d.baro.expiry, clock.now)}</dd></div>
-              <p class="note">Está en {d.baro.location}.</p>
+              <div><dt>{tr("Baro Ki'Teer se va en", "Baro Ki'Teer leaves in")}</dt><dd class="num gold">{countdown(d.baro.expiry, clock.now)}</dd></div>
+              <p class="note">{tr(`Está en ${d.baro.location}.`, `At ${d.baro.location}.`)}</p>
             {:else}
-              <div><dt>Baro Ki'Teer llega en</dt><dd class="num gold">{countdown(d.baro.activation, clock.now)}</dd></div>
-              <p class="note">{localTime(d.baro.activation)} en {d.baro.location}.</p>
+              <div><dt>{tr("Baro Ki'Teer llega en", "Baro Ki'Teer arrives in")}</dt><dd class="num gold">{countdown(d.baro.activation, clock.now)}</dd></div>
+              <p class="note">{localTime(d.baro.activation)}{tr(" en ", " at ")}{d.baro.location}.</p>
             {/if}
           {/if}
         </dl>
       </article>
 
       <article class="card">
-        <h2>Arbitraje</h2>
+        <h2>{tr("Arbitraje", "Arbitration")}</h2>
         {#if d.arbitration}
           <p class="node">{d.arbitration.node}</p>
           <p class="sub">{d.arbitration.mission}{d.arbitration.faction ? `, ${d.arbitration.faction}` : ""}</p>
-          <p class="ends">Termina en <span class="num">{countdown(d.arbitration.end, clock.now)}</span></p>
+          <p class="ends">{tr("Termina en", "Ends in")} <span class="num">{countdown(d.arbitration.end, clock.now)}</span></p>
         {:else}
-          <p class="muted">No pude cargar el calendario de arbitrajes.</p>
+          <p class="muted">{tr("No pude cargar el calendario de arbitrajes.", "Couldn't load the arbitration schedule.")}</p>
         {/if}
         {#if d.next_arbitrations.length}
-          <h3>Próximos</h3>
+          <h3>{tr("Próximos", "Next")}</h3>
           <ul class="list">
             {#each d.next_arbitrations as a (a.start)}
               <li><span class="when num">{localTime(a.start)}</span><span class="what">{a.node}</span><span class="muted">{a.mission}</span></li>
@@ -79,7 +82,7 @@
       </article>
 
       <article class="card">
-        <h2>Fisuras del Vacío <span class="steel-label">Camino de Acero</span></h2>
+        <h2>{tr("Fisuras del Vacío", "Void Fissures")} <span class="steel-label">{tr("Camino de Acero", "Steel Path")}</span></h2>
         {#if d.fissures.length}
           <ul class="list fissures">
             {#each d.fissures as f (f.node + f.tier + f.expiry)}
@@ -91,20 +94,20 @@
             {/each}
           </ul>
         {:else}
-          <p class="muted">No hay fisuras del Camino de Acero activas ahora.</p>
+          <p class="muted">{tr("No hay fisuras del Camino de Acero activas ahora.", "No Steel Path fissures active right now.")}</p>
         {/if}
       </article>
     </div>
 
-    <h2 class="section">Mundos abiertos</h2>
+    <h2 class="section">{tr("Mundos abiertos", "Open worlds")}</h2>
     <div class="cycles">
       {#each d.cycles as c (c.key)}
         <article class="cycle" style:--tone={stateTone(c.state)}>
           <p class="place">{c.place}</p>
           <p class="state"><span class="dot" aria-hidden="true"></span>{c.state}</p>
-          <p class="left">Termina en</p>
+          <p class="left">{tr("Termina en", "Ends in")}</p>
           <p class="big num">{countdown(c.expiry, clock.now)}</p>
-          {#if NEXT[c.state]}<p class="after">Después: {NEXT[c.state]}</p>{/if}
+          {#if NEXT[c.state]}<p class="after">{tr("Después", "Next")}: {NEXT[c.state]}</p>{/if}
         </article>
       {/each}
     </div>

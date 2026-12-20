@@ -30,7 +30,7 @@ fn to_dto(state: &AppState, o: MyOrder) -> MyOrderDto {
     let it = state.catalog.read().unwrap().as_ref().and_then(|c| c.by_id(&o.item_id).cloned());
     let (slug, name, thumb_url, max_rank) = match &it {
         Some(it) => (it.slug.clone(), display_name(it), image_urls(state, it).1, it.max_rank),
-        None => (String::new(), "Artículo desconocido".to_string(), None, None),
+        None => (String::new(), wfm_core::i18n::tr("Artículo desconocido", "Unknown item").to_string(), None, None),
     };
     MyOrderDto { id: o.id, r#type: o.r#type, platinum: o.platinum, quantity: o.quantity, rank: o.rank, visible: o.visible, slug, name, thumb_url, max_rank }
 }
@@ -82,7 +82,7 @@ pub async fn create_order(
     state: State<'_, AppState>,
 ) -> CmdResult<MyOrderDto> {
     if platinum == 0 || quantity == 0 {
-        return Err("El precio y la cantidad tienen que ser al menos 1".into());
+        return Err(wfm_core::i18n::tr("El precio y la cantidad tienen que ser al menos 1", "Price and quantity must be at least 1").into());
     }
     let it = item(&state, &slug)?;
     let t = token(&state).await?;
@@ -114,7 +114,7 @@ pub async fn update_my_order(
     state: State<'_, AppState>,
 ) -> CmdResult<MyOrderDto> {
     if platinum == Some(0) || quantity == Some(0) {
-        return Err("El precio y la cantidad tienen que ser al menos 1".into());
+        return Err(wfm_core::i18n::tr("El precio y la cantidad tienen que ser al menos 1", "Price and quantity must be at least 1").into());
     }
     let t = token(&state).await?;
     let patch = OrderPatch { platinum, quantity, visible, rank: None };

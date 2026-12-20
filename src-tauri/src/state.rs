@@ -3,7 +3,6 @@ use std::collections::HashMap;
 use std::sync::atomic::AtomicBool;
 use std::sync::{Mutex, RwLock};
 use std::time::{Duration, Instant};
-use wfm_core::alerts::AlertTracker;
 use wfm_core::api::{ApiClient, ApiError};
 use wfm_core::cart::Cart;
 use wfm_core::catalog::{Catalog, CatalogItem};
@@ -40,9 +39,6 @@ pub struct AppState {
     pub cart: Mutex<Cart>,
     pub settings: Mutex<Settings>,
     pub hotkey_error: Mutex<Option<String>>,
-    pub alert_tracker: Mutex<AlertTracker>,
-    /// Artículo del último aviso, para abrirlo al mostrar la ventana.
-    pub pending_item: Mutex<Option<String>>,
     /// Rotaciones: se refresca como mucho cada WORLD_TTL.
     pub world: tokio::sync::Mutex<WorldCache>,
     /// Sesión de warframe.market (token en el almacén de Windows).
@@ -72,6 +68,7 @@ impl AppState {
             settings.device_id = format!("hexframe-{}", uuid::Uuid::new_v4());
             let _ = store.save(SETTINGS, &settings);
         }
+        wfm_core::i18n::set_lang(wfm_core::i18n::parse(&settings.language));
         let presence = crate::presence::PresenceState::new(settings.status_saved.clone());
         AppState {
             presence: Mutex::new(presence),
@@ -89,8 +86,6 @@ impl AppState {
             overlay_mode: AtomicBool::new(false),
             orders_cache: Mutex::new(HashMap::new()),
             hotkey_error: Mutex::new(None),
-            alert_tracker: Mutex::new(AlertTracker::default()),
-            pending_item: Mutex::new(None),
             world: tokio::sync::Mutex::new(WorldCache::default()),
             account: tokio::sync::Mutex::new(Default::default()),
         }
@@ -102,8 +97,8 @@ impl AppState {
     pub async fn detailed_item(&self, slug: &str) -> Result<CatalogItem, String> {
         let known = {
             let cat = self.catalog.read().unwrap();
-            let cat = cat.as_ref().ok_or("El catálogo todavía se está cargando")?;
-            let it = cat.get(slug).cloned().ok_or_else(|| format!("No encontré el artículo {slug}"))?;
+            let cat = cat.as_ref().ok_or_else(|| wfm_core::i18n::tr("El catálogo todavía se está cargando", "The catalog is still loading"))?;
+            let it = cat.get(slug).cloned().ok_or_else(|| format!("{} {slug}", wfm_core::i18n::tr("No encontré el artículo", "Item not found:")))?;
             (it, cat.is_detailed(slug))
         };
         if known.1 {
@@ -112,7 +107,7 @@ impl AppState {
         match self.api.item(slug).await {
             Ok(d) => {
                 let mut cat = self.catalog.write().unwrap();
-                let cat = cat.as_mut().ok_or("Catálogo no cargado")?;
+                let cat = cat.as_mut().ok_or_else(|| wfm_core::i18n::tr("Catálogo no cargado", "Catalog not loaded"))?;
                 cat.merge_detail(&d);
                 Ok(cat.get(slug).cloned().unwrap_or(known.0))
             }

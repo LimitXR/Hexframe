@@ -1,5 +1,6 @@
 // Wrappers tipados de los comandos de Tauri.
 import { invoke } from "@tauri-apps/api/core";
+import { locale, tr } from "./i18n.svelte";
 import type { Account, MyOrder, Presence, Keep, PresenceStatus, Rotations, Cart, CatalogStatus, Favorite, Item, OrderRow, RankMode, SearchResult, SetComparison, Settings, StatusFilter } from "./types";
 
 export const api = {
@@ -18,8 +19,6 @@ export const api = {
   favorites: () => invoke<Favorite[]>("favorites"),
   isFavorite: (slug: string, rankMode: RankMode | null) => invoke<boolean>("is_favorite", { slug, rankMode }),
   toggleFavorite: (slug: string, rankMode: RankMode | null) => invoke<boolean>("toggle_favorite", { slug, rankMode }),
-  setTargetPrice: (slug: string, rankMode: RankMode | null, price: number | null) =>
-    invoke<void>("set_target_price", { slug, rankMode, price }),
   cart: () => invoke<Cart>("cart"),
   cartCount: () => invoke<number>("cart_count"),
   cartAdd: (slug: string, orderId: string, quantity: number) => invoke<Cart>("cart_add", { slug, orderId, quantity }),
@@ -33,7 +32,8 @@ export const api = {
   minimize: () => invoke<void>("minimize_window"),
   windowMode: () => invoke<"overlay" | "window">("window_mode"),
   rotations: (force: boolean) => invoke<Rotations>("rotations", { force }),
-  takePendingItem: () => invoke<string | null>("take_pending_item"),
+  setLanguage: (language: "en" | "es") => invoke<Settings>("set_language", { language }),
+  finishWelcome: () => invoke<Settings>("finish_welcome"),
   account: () => invoke<Account>("account_status"),
   loginStart: () => invoke<void>("login_start"),
   logout: () => invoke<Account>("logout"),
@@ -52,8 +52,7 @@ export const api = {
 
 /** Texto legible de un error devuelto por un comando. */
 export function errorText(e: unknown): string {
-  return typeof e === "string" ? e : e instanceof Error ? e.message : "Algo falló. Prueba de nuevo.";
+  return typeof e === "string" ? e : e instanceof Error ? e.message : tr("Algo falló. Probá de nuevo.", "Something went wrong. Try again.");
 }
 
-const plat = new Intl.NumberFormat("es-AR");
-export const fmt = (n: number) => plat.format(n);
+export const fmt = (n: number) => new Intl.NumberFormat(locale()).format(n);

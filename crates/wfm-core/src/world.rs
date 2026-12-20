@@ -2,6 +2,7 @@
 //! Ciclos, Baro y fisuras salen de api.warframestat.us; los arbitrajes del calendario
 //! de browse.wf (warframestat los da rotos) con nombres de nodo de WFCD.
 use chrono::{DateTime, Datelike, Duration as ChronoDuration, TimeZone, Utc};
+use crate::search::Lang;
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 use std::time::Duration;
@@ -120,7 +121,15 @@ pub struct Rotations {
     pub weekly_reset: i64,
 }
 
-fn state_es(state: &str) -> String {
+fn capitalize(s: &str) -> String {
+    let mut c = s.chars();
+    c.next().map(|f| f.to_uppercase().collect::<String>() + c.as_str()).unwrap_or_default()
+}
+
+fn state_name(state: &str, lang: Lang) -> String {
+    if lang == Lang::En {
+        return capitalize(state);
+    }
     match state.to_ascii_lowercase().as_str() {
         "day" => "Día".into(),
         "night" => "Noche".into(),
@@ -135,14 +144,14 @@ fn state_es(state: &str) -> String {
         "fear" => "Miedo".into(),
         "corpus" => "Corpus".into(),
         "grineer" => "Grineer".into(),
-        other => {
-            let mut c = other.chars();
-            c.next().map(|f| f.to_uppercase().collect::<String>() + c.as_str()).unwrap_or_default()
-        }
+        other => capitalize(other),
     }
 }
 
-fn mission_es(m: &str) -> String {
+fn mission_name(m: &str, lang: Lang) -> String {
+    if lang == Lang::En {
+        return m.to_string();
+    }
     match m {
         "Interception" => "Intercepción",
         "Capture" => "Captura",
@@ -180,7 +189,10 @@ fn mission_es(m: &str) -> String {
     .to_string()
 }
 
-fn planet_es(p: &str) -> &str {
+fn planet_name(p: &str, lang: Lang) -> &str {
+    if lang == Lang::En {
+        return p;
+    }
     match p {
         "Earth" => "Tierra",
         "Mercury" => "Mercurio",
@@ -201,7 +213,7 @@ fn planet_es(p: &str) -> &str {
 /// Nombre de nodo en español: resuelve claves ("TauNode104"), traduce el planeta
 /// ("Galatea (Neptune)" → "Galatea (Neptuno)"), los relés ("Kronia Relay" → "Relé Kronia")
 /// y deja solo la región cuando el nombre es "Misión (Región)".
-fn node_es(raw: &str, nodes: &SolNodes) -> String {
+fn node_name(raw: &str, nodes: &SolNodes, lang: Lang) -> String {
     let n = nodes.get(raw);
     let value = n.map(|n| n.value.as_str()).filter(|v| !v.is_empty()).unwrap_or(raw);
     let (name, planet) = match value.rsplit_once(" (") {
@@ -210,15 +222,15 @@ fn node_es(raw: &str, nodes: &SolNodes) -> String {
     };
     if let (Some(n), Some(p)) = (n, planet) {
         if !n.mission.is_empty() && name == n.mission {
-            return planet_es(p).to_string();
+            return planet_name(p, lang).to_string();
         }
     }
     let name = match name.strip_suffix(" Relay") {
-        Some(r) => format!("Relé {r}"),
-        None => name.to_string(),
+        Some(r) if lang == Lang::Es => format!("Relé {r}"),
+        _ => name.to_string(),
     };
     match planet {
-        Some(p) => format!("{name} ({})", planet_es(p)),
+        Some(p) => format!("{name} ({})", planet_name(p, lang)),
         None => name,
     }
 }
@@ -253,11 +265,12 @@ fn next_monday(now: DateTime<Utc>) -> DateTime<Utc> {
     today + ChronoDuration::days(days)
 }
 
-pub fn build(world: &RawWorld, arbys: &[(i64, String)], nodes: &SolNodes, now: DateTime<Utc>) -> Rotations {
+pub fn build(world: &RawWorld, arbys: &[(i64, String)], nodes: &SolNodes, now: DateTime<Utc>, lang: Lang) -> Rotations {
+    let es = lang == Lang::Es;
     let places = [
-        ("cetus", "Llanuras de Eidolon", &world.cetus_cycle),
+        ("cetus", if es { "Llanuras de Eidolon" } else { "Plains of Eidolon" }, &world.cetus_cycle),
         ("vallis", "Orb Vallis", &world.vallis_cycle),
-        ("cambion", "Deriva Cambion", &world.cambion_cycle),
+        ("cambion", if es { "Deriva Cambion" } else { "Cambion Drift" }, &world.cambion_cycle),
         ("duviri", "Duviri", &world.duviri_cycle),
         ("zariman", "Zariman Ten Zero", &world.zariman_cycle),
     ];
@@ -265,12 +278,12 @@ pub fn build(world: &RawWorld, arbys: &[(i64, String)], nodes: &SolNodes, now: D
         .iter()
         .filter_map(|(key, place, c)| {
             let c = c.as_ref()?;
-            Some(CycleView { key: key.to_string(), place: place.to_string(), state: state_es(&c.state), expiry: ms(c.expiry)? })
+            Some(CycleView { key: key.to_string(), place: place.to_string(), state: state_name(&c.state, lang), expiry: ms(c.expiry)? })
         })
         .collect();
 
     let baro = world.void_trader.as_ref().and_then(|t| {
-        Some(BaroView { active: t.active, location: node_es(&t.location, nodes), activation: ms(t.activation)?, expiry: ms(t.expiry)? })
+        Some(BaroView { active: t.active, location: node_name(&t.location, nodes, lang), activation: ms(t.activation)?, expiry: ms(t.expiry)? })
     });
 
     let now_ms = now.timestamp_millis();
@@ -282,9 +295,9 @@ pub fn build(world: &RawWorld, arbys: &[(i64, String)], nodes: &SolNodes, now: D
         .filter_map(|f| {
             let expiry = ms(f.expiry)?;
             (expiry > now_ms).then(|| FissureView {
-                node: node_es(&f.node, nodes),
+                node: node_name(&f.node, nodes, lang),
                 tier: f.tier.clone(),
-                mission: mission_es(&f.mission_type),
+                mission: mission_name(&f.mission_type, lang),
                 expiry,
             })
         })
@@ -296,8 +309,8 @@ pub fn build(world: &RawWorld, arbys: &[(i64, String)], nodes: &SolNodes, now: D
         let end = arbys.get(i + 1).map(|n| n.0).unwrap_or(ts + 3600);
         let n = nodes.get(key);
         ArbiView {
-            node: node_es(key, nodes),
-            mission: n.map(|n| mission_es(&n.mission)).unwrap_or_default(),
+            node: node_name(key, nodes, lang),
+            mission: n.map(|n| mission_name(&n.mission, lang)).unwrap_or_default(),
             faction: n.map(|n| n.enemy.clone()).unwrap_or_default(),
             start: ts * 1000,
             end: end * 1000,

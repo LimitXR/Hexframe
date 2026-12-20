@@ -107,7 +107,8 @@ export interface Cart {
 
 export interface Settings {
   hotkey: string;
-  alert_interval_min: number;
+  language: string;
+  welcome_done: boolean;
   autostart: boolean;
   first_run_done: boolean;
   hotkey_error?: string | null;

@@ -11,22 +11,35 @@ use std::time::Duration;
 pub const PROD_BASE_URL: &str = "https://api.warframe.market/v2";
 const MAX_RETRIES: u32 = 3;
 
-#[derive(Debug, Clone, thiserror::Error, Serialize, PartialEq)]
+#[derive(Debug, Clone, Serialize, PartialEq)]
 #[serde(tag = "kind", content = "detail")]
 pub enum ApiError {
-    #[error("sin conexión: {0}")]
     Network(String),
-    #[error("demasiadas consultas, espera un momento")]
     RateLimited,
-    #[error("tu sesión de warframe.market venció: volvé a iniciar sesión")]
     Unauthorized,
-    #[error("warframe.market rechazó el pedido: {0}")]
     Rejected(String),
-    #[error("el servidor respondió {0}")]
     Status(u16),
-    #[error("respuesta inesperada: {0}")]
     Parse(String),
 }
+
+impl std::fmt::Display for ApiError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        use crate::i18n::tr;
+        match self {
+            ApiError::Network(e) => write!(f, "{}: {e}", tr("sin conexión", "no connection")),
+            ApiError::RateLimited => f.write_str(tr("demasiadas consultas, espera un momento", "too many requests, wait a moment")),
+            ApiError::Unauthorized => f.write_str(tr(
+                "tu sesión de warframe.market venció: volvé a iniciar sesión",
+                "your warframe.market session expired: sign in again",
+            )),
+            ApiError::Rejected(r) => write!(f, "{}: {r}", tr("warframe.market rechazó el pedido", "warframe.market rejected the request")),
+            ApiError::Status(c) => write!(f, "{} {c}", tr("el servidor respondió", "the server answered")),
+            ApiError::Parse(e) => write!(f, "{}: {e}", tr("respuesta inesperada", "unexpected response")),
+        }
+    }
+}
+
+impl std::error::Error for ApiError {}
 
 #[derive(Debug, Clone, Copy, Serialize, PartialEq, Eq)]
 pub enum CatalogSource {
@@ -143,7 +156,7 @@ fn rejection_reason(body: &str, status: u16) -> String {
             serde_json::Value::String(s) => s,
             other => other.to_string(),
         })
-        .unwrap_or_else(|| format!("código {status}"))
+        .unwrap_or_else(|| format!("{} {status}", crate::i18n::tr("código", "code")))
 }
 
 /// Carga el catálogo: caché si `/versions` no cambió; descarga si cambió;

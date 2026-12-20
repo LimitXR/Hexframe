@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { tr } from "../lib/i18n.svelte";
   import { api, errorText, fmt } from "../lib/api";
   import type { SetComparison } from "../lib/types";
   import Price from "./Price.svelte";
@@ -18,39 +19,39 @@
     const v = d.verdict;
     switch (v.kind) {
       case "BuyParts":
-        return `Conviene comprar las partes por separado: ahorras ${fmt(v.saves)} p.`;
+        return tr(`Conviene comprar las partes por separado: ahorrás ${fmt(v.saves)} p.`, `Buying the parts separately is cheaper: you save ${fmt(v.saves)} p.`);
       case "BuySet":
-        return `Conviene comprar el set completo: ahorras ${fmt(v.saves)} p.`;
+        return tr(`Conviene comprar el set completo: ahorrás ${fmt(v.saves)} p.`, `Buying the full set is cheaper: you save ${fmt(v.saves)} p.`);
       case "Same":
-        return "El set y las partes cuestan lo mismo.";
+        return tr("El set y las partes cuestan lo mismo.", "The set and the parts cost the same.");
       case "NoSetSellers":
-        return "Nadie conectado vende el set completo ahora; las partes suman lo de abajo.";
+        return tr("Nadie conectado vende el set completo ahora; las partes suman lo de abajo.", "Nobody online sells the full set right now; the parts add up to the total below.");
       case "MissingParts": {
         const names = d.parts.filter((p) => v.slugs.includes(p.slug)).map((p) => p.name_en);
-        return `Falta vendedor conectado para: ${names.join(", ")}.`;
+        return tr(`Falta vendedor conectado para: ${names.join(", ")}.`, `No online seller for: ${names.join(", ")}.`);
       }
     }
   }
 </script>
 
 <section class="panel" aria-labelledby="set-title">
-  <h3 id="set-title">¿Set completo o partes?</h3>
+  <h3 id="set-title">{tr("¿Set completo o partes?", "Full set or parts?")}</h3>
   {#if error}
     <p class="muted">{error}</p>
   {:else if !data}
-    <p class="muted">Calculando precios de las partes…</p>
+    <p class="muted">{tr("Calculando precios de las partes…", "Working out part prices…")}</p>
   {:else}
     <p class={["verdict", { good: data.verdict.kind === "BuyParts" || data.verdict.kind === "BuySet" }]}>{verdictText(data)}</p>
     <table>
       <tbody>
         <tr class="total">
-          <th scope="row">Set completo</th>
+          <th scope="row">{tr("Set completo", "Full set")}</th>
           <td><Price value={data.set_price} /></td>
         </tr>
         {#each data.parts as p (p.slug)}
           <tr>
             <th scope="row">
-              <button class="partlink" onclick={() => go({ name: "item", slug: p.slug })} title="Ver vendedores de {p.name_en}">
+              <button class="partlink" onclick={() => go({ name: "item", slug: p.slug })} title={tr(`Ver vendedores de ${p.name_en}`, `See sellers of ${p.name_en}`)}>
                 {p.name_en}{#if p.quantity > 1}<span class="muted"> ×{p.quantity}</span>{/if}
               </button>
             </th>
@@ -58,7 +59,7 @@
           </tr>
         {/each}
         <tr class="total">
-          <th scope="row">Partes por separado</th>
+          <th scope="row">{tr("Partes por separado", "Parts separately")}</th>
           <td><Price value={data.parts_total} /></td>
         </tr>
       </tbody>

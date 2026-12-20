@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { tr, i18n } from "../lib/i18n.svelte";
   import { api } from "../lib/api";
   import { go, searchState } from "../lib/nav.svelte";
   import type { SearchResult } from "../lib/types";
@@ -20,6 +21,7 @@
   $effect(() => {
     const query = q;
     loading; // vuelve a buscar cuando termina de cargar el catálogo
+    i18n.lang; // y cuando cambia el idioma (nombres en el otro idioma)
     clearTimeout(timer);
     const mine = ++seq;
     if (!query) {
@@ -62,16 +64,16 @@
 
 {#if q}
   <section class="page">
-    <h2>Resultados para “{q}”</h2>
+    <h2>{tr(`Resultados para “${q}”`, `Results for “${q}”`)}</h2>
     {#if !results.length && pending}
       <div class="grid">{#each Array(9) as _}<div class="sk"></div>{/each}</div>
     {:else if !results.length}
       <div class="empty">
-        <p class="t">No hay artículos que coincidan con “{q}”</p>
-        <p>Prueba con otra parte del nombre, en inglés o en español.</p>
+        <p class="t">{tr(`No hay artículos que coincidan con “${q}”`, `No items match “${q}”`)}</p>
+        <p>{tr("Prueba con otra parte del nombre, en inglés o en español.", "Try another part of the name, in English or Spanish.")}</p>
       </div>
     {:else}
-      <ul class={["grid", { stale: pending }]} role="listbox" aria-label="Resultados">
+      <ul class={["grid", { stale: pending }]} role="listbox" aria-label={tr("Resultados", "Results")}>
         {#each results as r, i (r.slug)}
           <li role="option" aria-selected={i === active}><ItemCard {r} active={i === active} onopen={() => open(r.slug)} /></li>
         {/each}
@@ -81,16 +83,16 @@
 {:else}
   <div class="home">
     <section class="main-col">
-      <h2>Recientes</h2>
+      <h2>{tr("Recientes", "Recent")}</h2>
       {#if loading && !recents.length}
         <div class="grid">{#each Array(6) as _}<div class="sk"></div>{/each}</div>
       {:else if !recents.length}
         <div class="empty">
-          <p class="t">Escribe el nombre de un artículo arriba</p>
-          <p>Sirve en inglés o en español, con o sin tildes. Lo que abras va a aparecer acá para volver rápido.</p>
+          <p class="t">{tr("Escribe el nombre de un artículo arriba", "Type an item name above")}</p>
+          <p>{tr("Sirve en inglés o en español, con o sin tildes. Lo que abras va a aparecer acá para volver rápido.", "English or Spanish both work. Items you open show up here so you can get back to them quickly.")}</p>
         </div>
       {:else}
-        <ul class="grid" role="listbox" aria-label="Recientes">
+        <ul class="grid" role="listbox" aria-label={tr("Recientes", "Recent")}>
           {#each recents as r, i (r.slug)}
             <li role="option" aria-selected={i === active}><ItemCard {r} active={i === active} onopen={() => open(r.slug)} /></li>
           {/each}

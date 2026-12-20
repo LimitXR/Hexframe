@@ -2,7 +2,6 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod account;
-mod alerts_task;
 mod commands;
 mod overlay;
 mod presence;
@@ -33,10 +32,24 @@ pub async fn load_catalog_into_state(app: &AppHandle) {
     *state.catalog_status.write().unwrap() = status;
 }
 
+/// Menú de la bandeja en el idioma de la app.
+pub fn tray_menu(app: &AppHandle) -> tauri::Result<Menu<tauri::Wry>> {
+    use wfm_core::i18n::tr;
+    let open = MenuItem::with_id(app, "open", tr("Abrir", "Open"), true, None::<&str>)?;
+    let quit = MenuItem::with_id(app, "quit", tr("Salir", "Quit"), true, None::<&str>)?;
+    Menu::with_items(app, &[&open, &quit])
+}
+
+/// Al cambiar de idioma: vuelve a armar el menú de la bandeja.
+pub fn refresh_tray(app: &AppHandle) {
+    if let (Some(tray), Ok(menu)) = (app.tray_by_id("main"), tray_menu(app)) {
+        let _ = tray.set_menu(Some(menu));
+    }
+}
+
 fn main() {
     tauri::Builder::default()
         .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| overlay::show_window(app)))
-        .plugin(tauri_plugin_notification::init())
         .plugin(tauri_plugin_clipboard_manager::init())
         .plugin(tauri_plugin_autostart::init(MacosLauncher::LaunchAgent, Some(vec!["--hidden"])))
         .plugin(
@@ -78,10 +91,8 @@ fn main() {
                 overlay::show_window(&handle);
             }
 
-            let open = MenuItem::with_id(app, "open", "Abrir", true, None::<&str>)?;
-            let quit = MenuItem::with_id(app, "quit", "Salir", true, None::<&str>)?;
-            let menu = Menu::with_items(app, &[&open, &quit])?;
-            TrayIconBuilder::new()
+            let menu = tray_menu(&handle)?;
+            TrayIconBuilder::with_id("main")
                 .icon(app.default_window_icon().cloned().expect("ícono"))
                 .tooltip("Hexframe")
                 .menu(&menu)
@@ -106,7 +117,6 @@ fn main() {
                 *h.state::<AppState>().images.write().unwrap() = idx;
             });
             presence::spawn(handle.clone());
-            alerts_task::spawn(handle);
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
@@ -124,7 +134,6 @@ fn main() {
             commands::favorites,
             commands::is_favorite,
             commands::toggle_favorite,
-            commands::set_target_price,
             commands::cart,
             commands::cart_count,
             commands::cart_add,
@@ -138,13 +147,14 @@ fn main() {
             commands::minimize_window,
             commands::window_mode,
             commands::rotations,
-            commands::take_pending_item,
             account::account_status,
             account::login_start,
             account::logout,
             presence::presence_get,
             presence::presence_set,
             presence::presence_auto,
+            commands::set_language,
+            commands::finish_welcome,
             sell::my_orders,
             sell::suggest_price,
             sell::create_order,

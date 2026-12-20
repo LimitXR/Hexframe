@@ -5,6 +5,8 @@
   import { hotkeyFromEvent } from "../lib/hotkey";
   import { listen } from "@tauri-apps/api/event";
   import type { Account, Settings } from "../lib/types";
+  import { tr, i18n, type UiLang } from "../lib/i18n.svelte";
+  import { loadRotations } from "../lib/rotations.svelte";
 
   let { onsaved }: { onsaved: (s: Settings) => void } = $props();
   let s = $state<Settings | null>(null);
@@ -48,7 +50,7 @@
 
   async function logout() {
     account = await api.logout();
-    showToast("Sesión cerrada");
+    showToast(tr("Sesión cerrada", "Signed out"));
   }
 
   function capture(e: KeyboardEvent) {
@@ -70,10 +72,21 @@
     ev.preventDefault();
     if (!s) return;
     try {
-      s = await api.saveSettings({ ...s, alert_interval_min: Math.max(1, Math.floor(s.alert_interval_min)) });
+      s = await api.saveSettings(s);
       error = s.hotkey_error ?? null;
       onsaved(s);
-      if (!error) showToast("Configuración guardada");
+      if (!error) showToast(tr("Configuración guardada", "Settings saved"));
+    } catch (e) {
+      error = errorText(e);
+    }
+  }
+
+  async function pickLang(lang: UiLang) {
+    if (!s || s.language === lang) return;
+    try {
+      s = await api.setLanguage(lang);
+      i18n.lang = lang;
+      loadRotations(true);
     } catch (e) {
       error = errorText(e);
     }
@@ -81,32 +94,49 @@
 </script>
 
 <section class="wrap">
-  <h1>Configuración</h1>
+  <h1>{tr("Configuración", "Settings")}</h1>
   <div class="account" aria-labelledby="acc-title">
-    <h2 id="acc-title">Cuenta de warframe.market</h2>
+    <h2 id="acc-title">{tr("Cuenta de warframe.market", "warframe.market account")}</h2>
     {#if account?.logged_in}
       <p class="acc-line">
-        Sesión iniciada{#if account.name}{" como "}<strong>{account.name}</strong>{/if}.
-        {#if account.error}<span class="help">No pude comprobarla: {account.error}</span>{/if}
+        {tr("Sesión iniciada", "Signed in")}{#if account.name}{tr(" como ", " as ")}<strong>{account.name}</strong>{/if}.
+        {#if account.error}<span class="help">{tr("No pude comprobarla:", "Couldn't verify it:")} {account.error}</span>{/if}
       </p>
-      <div><button class="btn" type="button" onclick={logout}>Cerrar sesión</button></div>
+      <div><button class="btn" type="button" onclick={logout}>{tr("Cerrar sesión", "Sign out")}</button></div>
     {:else}
       <p class="help">
-        Para vender, iniciá sesión con la página oficial: entrás como siempre (Steam, Google o email).
-        Hexframe solo guarda la sesión en tu PC, nunca tu contraseña.
+        {tr(
+          "Para vender, iniciá sesión con la página oficial: entrás como siempre (Steam, Google o email). Hexframe solo guarda la sesión en tu PC, nunca tu contraseña.",
+          "To sell, sign in on the official page the way you always do (Steam, Google or email). Hexframe only keeps the session on your PC, never your password.",
+        )}
       </p>
       <div>
         <button class="btn primary" type="button" onclick={login}>
-          {waitingLogin ? "Esperando que inicies sesión…" : "Iniciar sesión"}
+          {waitingLogin ? tr("Esperando que inicies sesión…", "Waiting for you to sign in…") : tr("Iniciar sesión", "Sign in")}
         </button>
       </div>
     {/if}
     {#if accountError}<span class="err" role="alert">{accountError}</span>{/if}
   </div>
   {#if s}
+    <div class="field">
+      <span id="lang-label">{tr("Idioma", "Language")}</span>
+      <div class="seg" role="radiogroup" aria-labelledby="lang-label">
+        {#each [["en", "English"], ["es", "Español"]] as [code, name] (code)}
+          <button
+            type="button"
+            role="radio"
+            aria-checked={s.language === code}
+            class={{ on: s.language === code }}
+            onclick={() => pickLang(code as UiLang)}>{name}</button
+          >
+        {/each}
+      </div>
+      <span class="help">{tr("Los nombres de ítems usan la traducción oficial del juego.", "Item names use the game's official names.")}</span>
+    </div>
     <form onsubmit={save}>
       <div class="field">
-        <span id="hk-label">Atajo para abrir el overlay encima del juego</span>
+        <span id="hk-label">{tr("Atajo para abrir el overlay encima del juego", "Shortcut to open the overlay over the game")}</span>
         <button
           type="button"
           class="input hk"
@@ -116,26 +146,18 @@
           onkeydown={capture}
           onblur={() => (capturing = false)}
         >
-          {capturing ? "Pulsa la combinación…" : s.hotkey}
+          {capturing ? tr("Pulsa la combinación…", "Press the keys…") : s.hotkey}
         </button>
-        <span id="hk-help" class="help">Haz clic y pulsa una combinación con Ctrl, Alt o Shift. Esc cancela.</span>
+        <span id="hk-help" class="help">{tr("Haz clic y pulsa una combinación con Ctrl, Alt o Shift. Esc cancela.", "Click, then press a combination with Ctrl, Alt or Shift. Esc cancels.")}</span>
         {#if s.hotkey_error || error}<span class="err" role="alert">{s.hotkey_error ?? error}</span>{/if}
       </div>
 
-      <label class="field">
-        Revisar avisos de precio cada
-        <span class="row">
-          <input class="input num short" type="number" min="1" max="120" bind:value={s.alert_interval_min} />
-          <span>minutos</span>
-        </span>
-      </label>
-
       <label class="check">
         <input type="checkbox" bind:checked={s.autostart} />
-        <span>Iniciar con Windows <span class="help">Los avisos solo llegan si la app está abierta en la bandeja.</span></span>
+        <span>{tr("Iniciar con Windows", "Start with Windows")}</span>
       </label>
 
-      <div><button class="btn primary" type="submit">Guardar configuración</button></div>
+      <div><button class="btn primary" type="submit">{tr("Guardar configuración", "Save settings")}</button></div>
     </form>
   {/if}
 </section>
@@ -184,14 +206,33 @@
     color: var(--danger);
     font-size: var(--t-sm);
   }
-  .row {
-    display: flex;
-    align-items: center;
-    gap: var(--s2);
+  .seg {
+    display: inline-flex;
+    width: max-content;
+    border: 1px solid var(--line-strong);
+    border-radius: var(--r-sm);
+    padding: 2px;
+    gap: 2px;
+  }
+  .seg button {
+    border: 0;
+    background: transparent;
+    color: var(--muted);
+    padding: 6px 14px;
+    border-radius: 6px;
+    font: inherit;
+    cursor: pointer;
+  }
+  .seg button.on {
+    background: var(--raised);
     color: var(--text);
   }
-  .short {
-    width: 88px;
+  .seg button:focus-visible {
+    outline: 2px solid var(--gold);
+    outline-offset: 1px;
+  }
+  .field + form {
+    margin-top: var(--s5);
   }
   .check {
     display: flex;

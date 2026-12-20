@@ -60,9 +60,20 @@ fn cart_marks_unavailable() {
 fn settings_defaults() {
     let s = Settings::default();
     assert_eq!(s.hotkey, "Alt+Shift+M");
-    assert_eq!(s.alert_interval_min, 5);
     assert!(s.autostart);
     assert!(!s.first_run_done);
+    assert_eq!(s.language, "en", "inglés por defecto");
+    assert!(!s.welcome_done);
+}
+
+#[test]
+fn old_settings_file_gets_english_and_shows_welcome() {
+    // Configuración guardada por una versión anterior (sin idioma ni bienvenida).
+    let old = r#"{"hotkey":"Ctrl+K","alert_interval_min":5,"autostart":true,"first_run_done":true}"#;
+    let s: Settings = serde_json::from_str(old).unwrap();
+    assert_eq!(s.hotkey, "Ctrl+K");
+    assert_eq!(s.language, "en");
+    assert!(!s.welcome_done);
 }
 
 #[test]

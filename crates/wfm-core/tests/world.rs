@@ -1,4 +1,5 @@
 use chrono::{DateTime, TimeZone, Utc};
+use wfm_core::search::Lang;
 use wfm_core::world::*;
 
 fn now() -> DateTime<Utc> {
@@ -21,7 +22,7 @@ fn nodes() -> SolNodes {
 
 #[test]
 fn cycles_in_order_with_spanish_states() {
-    let r = build(&ws(), &parse_arbys(ARBYS), &nodes(), now());
+    let r = build(&ws(), &parse_arbys(ARBYS), &nodes(), now(), Lang::Es);
     let keys: Vec<&str> = r.cycles.iter().map(|c| c.key.as_str()).collect();
     assert_eq!(keys, ["cetus", "vallis", "cambion", "duviri", "zariman"]);
     assert_eq!(r.cycles[0].state, "Día");
@@ -34,18 +35,18 @@ fn cycles_in_order_with_spanish_states() {
 
 #[test]
 fn resets_are_next_midnight_and_next_monday_utc() {
-    let r = build(&ws(), &[], &nodes(), now());
+    let r = build(&ws(), &[], &nodes(), now(), Lang::Es);
     // 2026-12-20 es domingo
     assert_eq!(r.daily_reset, Utc.with_ymd_and_hms(2026, 12, 21, 0, 0, 0).unwrap().timestamp_millis());
     assert_eq!(r.weekly_reset, Utc.with_ymd_and_hms(2026, 12, 21, 0, 0, 0).unwrap().timestamp_millis());
     let monday = Utc.with_ymd_and_hms(2026, 12, 21, 3, 0, 0).unwrap();
-    let r = build(&ws(), &[], &nodes(), monday);
+    let r = build(&ws(), &[], &nodes(), monday, Lang::Es);
     assert_eq!(r.weekly_reset, Utc.with_ymd_and_hms(2026, 12, 28, 0, 0, 0).unwrap().timestamp_millis());
 }
 
 #[test]
 fn baro_arrival() {
-    let b = build(&ws(), &[], &nodes(), now()).baro.unwrap();
+    let b = build(&ws(), &[], &nodes(), now(), Lang::Es).baro.unwrap();
     assert!(!b.active);
     assert_eq!(b.location, "Relé Kronia (Saturno)");
     assert_eq!(b.activation, Utc.with_ymd_and_hms(2026, 12, 25, 14, 0, 0).unwrap().timestamp_millis());
@@ -56,7 +57,7 @@ fn only_active_steel_path_fissures_by_tier() {
     let mut w = ws();
     w.fissures.push(serde_json::from_str(r#"{"expiry":"2026-12-20T07:10:00.000Z","node":"Ose (Europa)","missionType":"Survival","tier":"Lith","isHard":true}"#).unwrap());
     w.fissures.push(serde_json::from_str(r#"{"expiry":"2026-12-20T07:10:00.000Z","node":"Storm","missionType":"Skirmish","tier":"Lith","isHard":true,"isStorm":true}"#).unwrap());
-    let f = build(&w, &[], &nodes(), now()).fissures;
+    let f = build(&w, &[], &nodes(), now(), Lang::Es).fissures;
     assert_eq!(f.len(), 2);
     assert_eq!(f[0].tier, "Lith");
     assert_eq!(f[0].mission, "Supervivencia");
@@ -67,7 +68,7 @@ fn only_active_steel_path_fissures_by_tier() {
 
 #[test]
 fn arbitration_current_and_next_with_names() {
-    let r = build(&ws(), &parse_arbys(ARBYS), &nodes(), now());
+    let r = build(&ws(), &parse_arbys(ARBYS), &nodes(), now(), Lang::Es);
     let cur = r.arbitration.unwrap();
     assert_eq!(cur.node, "Ose (Europa)");
     assert_eq!(cur.mission, "Intercepción");
@@ -84,7 +85,7 @@ fn arbitration_current_and_next_with_names() {
 #[test]
 fn missing_sections_do_not_break() {
     let empty: RawWorld = serde_json::from_str("{}").unwrap();
-    let r = build(&empty, &[], &SolNodes::default(), now());
+    let r = build(&empty, &[], &SolNodes::default(), now(), Lang::Es);
     assert!(r.cycles.is_empty());
     assert!(r.baro.is_none());
     assert!(r.arbitration.is_none());
@@ -98,10 +99,22 @@ fn names_are_translated_and_node_keys_resolved() {
     let mut n = nodes();
     n.insert("TauNode104".into(), SolNode { value: "Void Cascade (Fornax)".into(), enemy: "Fornax Drowners".into(), mission: "Void Cascade".into() });
     n.insert("SolNode1".into(), SolNode { value: "Galatea (Neptune)".into(), enemy: "Corpus".into(), mission: "Mirror Defense".into() });
-    let r = build(&w, &parse_arbys(ARBYS), &n, now());
+    let r = build(&w, &parse_arbys(ARBYS), &n, now(), Lang::Es);
     assert_eq!(r.fissures[0].node, "Fornax");
     assert_eq!(r.baro.unwrap().location, "Relé Kronia (Saturno)");
     assert_eq!(r.arbitration.unwrap().node, "Ose (Europa)");
     assert_eq!(r.next_arbitrations[0].node, "Galatea (Neptuno)");
     assert_eq!(r.next_arbitrations[0].mission, "Defensa espejo");
+}
+
+#[test]
+fn english_keeps_original_names() {
+    let r = build(&ws(), &parse_arbys(ARBYS), &nodes(), now(), Lang::En);
+    assert_eq!(r.cycles[0].place, "Plains of Eidolon");
+    assert_eq!(r.cycles[0].state, "Day");
+    assert_eq!(r.cycles[3].state, "Joy");
+    assert_eq!(r.baro.unwrap().location, "Kronia Relay (Saturn)");
+    let cur = r.arbitration.unwrap();
+    assert_eq!((cur.node.as_str(), cur.mission.as_str()), ("Ose (Europa)", "Interception"));
+    assert_eq!(r.next_arbitrations[0].node, "Galatea (Neptune)");
 }

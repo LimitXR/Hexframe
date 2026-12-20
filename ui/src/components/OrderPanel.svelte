@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { tr } from "../lib/i18n.svelte";
   import { api, errorText } from "../lib/api";
   import { accountState, showToast } from "../lib/nav.svelte";
   import type { Item, MyOrder } from "../lib/types";
@@ -75,11 +76,11 @@
     const p = Math.floor(Number(platinum));
     const q = Math.floor(Number(quantity));
     if (!p || p < 1) {
-      error = "Poné un precio de al menos 1 platino";
+      error = tr("Poné un precio de al menos 1 platino", "Set a price of at least 1 platinum");
       return;
     }
     if (!q || q < 1) {
-      error = "La cantidad tiene que ser al menos 1";
+      error = tr("La cantidad tiene que ser al menos 1", "Quantity must be at least 1");
       return;
     }
     saving = true;
@@ -87,10 +88,14 @@
     try {
       if (mine) {
         mine = await api.updateMyOrder(mine.id, item.slug, { platinum: p, quantity: q, visible });
-        showToast(`Orden de ${item.name} actualizada`);
+        showToast(tr(`Orden de ${item.name} actualizada`, `${item.name} order updated`));
       } else {
         mine = await api.createOrder(item.slug, kind, p, q, item.max_rank !== null ? rank : null, visible);
-        showToast(isSell ? `${item.name} publicado a ${p} platino` : `Orden de compra de ${item.name} a ${p} platino`);
+        showToast(
+          isSell
+            ? tr(`${item.name} publicado a ${p} platino`, `${item.name} listed for ${p} platinum`)
+            : tr(`Orden de compra de ${item.name} a ${p} platino`, `Buy order for ${item.name} at ${p} platinum`),
+        );
       }
       open = false;
       onchanged();
@@ -106,54 +111,54 @@
 
 <div class="sellwrap" bind:this={root}>
     <button class="btn sell" aria-expanded={open} onclick={() => (open ? (open = false) : start())}
-      title={isSell ? "Publicar una orden de venta" : "Publicar una orden de compra"}>
+      title={isSell ? tr("Publicar una orden de venta", "Post a sell order") : tr("Publicar una orden de compra", "Post a buy order")}>
       {#if isSell}
         <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M4 12.6V5a1 1 0 0 1 1-1h7.6a1 1 0 0 1 .7.3l6.4 6.4a1 1 0 0 1 0 1.4l-7.6 7.6a1 1 0 0 1-1.4 0l-6.4-6.4a1 1 0 0 1-.3-.7ZM8.5 8.5h.01" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" /></svg>
       {:else}
         <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M4 5h2l2.2 10h9.6L20 8H7.2M10 19.5a.5.5 0 1 0 0-1M17 19.5a.5.5 0 1 0 0-1" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" /></svg>
       {/if}
-      {isSell ? "Vender" : "Comprar"}
-      {#if mine}<span class="has" title="Ya tenés una orden a {mine.platinum} platino">{mine.platinum} p</span>{/if}
+      {isSell ? tr("Vender", "Sell") : tr("Comprar", "Buy")}
+      {#if mine}<span class="has" title={tr(`Ya tenés una orden a ${mine.platinum} platino`, `You already have an order at ${mine.platinum} platinum`)}>{mine.platinum} p</span>{/if}
     </button>
 {#if open}
   <form class="panel" onsubmit={submit} aria-labelledby="{kind}-title">
-    <h2 id="{kind}-title">{mine ? (isSell ? "Editar mi orden de venta" : "Editar mi orden de compra") : `${isSell ? "Vender" : "Comprar"} ${item.name}`}</h2>
+    <h2 id="{kind}-title">{mine ? (isSell ? tr("Editar mi orden de venta", "Edit my sell order") : tr("Editar mi orden de compra", "Edit my buy order")) : `${isSell ? tr("Vender", "Sell") : tr("Comprar", "Buy")} ${item.name}`}</h2>
     <div class="grid">
       <label class="field">
-        Precio (platino)
+        {tr("Precio (platino)", "Price (platinum)")}
         <input class="input num" type="number" min="1" inputmode="numeric" bind:value={platinum} required />
         <span class="help">
           {#if suggested !== null}
-            {isSell ? "Más barato en el juego ahora" : "Mejor comprador en el juego ahora"}: {suggested}
-            {#if platinum !== suggested}<button type="button" class="link" onclick={() => (platinum = suggested)}>Usar {suggested}</button>{/if}
+            {isSell ? tr("Más barato en el juego ahora", "Cheapest in game now") : tr("Mejor comprador en el juego ahora", "Best in-game buyer now")}: {suggested}
+            {#if platinum !== suggested}<button type="button" class="link" onclick={() => (platinum = suggested)}>{tr("Usar", "Use")} {suggested}</button>{/if}
           {:else}
-            {isSell ? "Nadie lo vende en el juego ahora" : "Nadie lo compra en el juego ahora"}
+            {isSell ? tr("Nadie lo vende en el juego ahora", "Nobody in game is selling it now") : tr("Nadie lo compra en el juego ahora", "Nobody in game is buying it now")}
           {/if}
         </span>
       </label>
       <label class="field">
-        Cantidad
+        {tr("Cantidad", "Quantity")}
         <input class="input num" type="number" min="1" inputmode="numeric" bind:value={quantity} required />
       </label>
       {#if item.max_rank !== null && !mine}
         <label class="field">
-          Rango
+          {tr("Rango", "Rank")}
           <select class="input" bind:value={rank} onchange={loadSuggestion}>
-            {#each Array(item.max_rank + 1) as _, r}<option value={r}>{r}{r === item.max_rank ? " (maxeado)" : ""}</option>{/each}
+            {#each Array(item.max_rank + 1) as _, r}<option value={r}>{r}{r === item.max_rank ? tr(" (maxeado)", " (max)") : ""}</option>{/each}
           </select>
         </label>
       {/if}
     </div>
     <label class="check">
       <input type="checkbox" bind:checked={visible} />
-      <span>{isSell ? "Visible para los compradores" : "Visible para los vendedores"}</span>
+      <span>{isSell ? tr("Visible para los compradores", "Visible to buyers") : tr("Visible para los vendedores", "Visible to sellers")}</span>
     </label>
     {#if error}<p class="err" role="alert">{error}</p>{/if}
     <div class="actions">
       <button class="btn primary" type="submit" disabled={saving}>
-        {saving ? "Guardando…" : mine ? "Guardar cambios" : "Publicar orden"}
+        {saving ? tr("Guardando…", "Saving…") : mine ? tr("Guardar cambios", "Save changes") : tr("Publicar orden", "Post order")}
       </button>
-      <button class="btn ghost" type="button" onclick={() => (open = false)}>Cancelar</button>
+      <button class="btn ghost" type="button" onclick={() => (open = false)}>{tr("Cancelar", "Cancel")}</button>
     </div>
   </form>
 {/if}

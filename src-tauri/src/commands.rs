@@ -37,9 +37,12 @@ pub fn image_urls(state: &AppState, it: &CatalogItem) -> (Option<String>, Option
     }
 }
 
-/// Nombre para mostrar: español si existe, si no inglés.
+/// Nombre para mostrar en el idioma de la app (en español, el oficial si existe).
 pub fn display_name(it: &CatalogItem) -> String {
-    it.name_es.clone().unwrap_or_else(|| it.name_en.clone())
+    match wfm_core::i18n::lang() {
+        Lang::Es => it.name_es.clone().unwrap_or_else(|| it.name_en.clone()),
+        Lang::En => it.name_en.clone(),
+    }
 }
 
 #[derive(Debug, Clone, Serialize, PartialEq)]
@@ -56,10 +59,14 @@ impl SearchResultDto {
         self
     }
 
-    pub fn from_item(it: &CatalogItem, matched: Lang) -> Self {
-        let (name, other) = match (matched, &it.name_es) {
-            (Lang::Es, Some(es)) => (es.clone(), Some(it.name_en.clone())),
-            (_, es) => (it.name_en.clone(), es.clone()),
+    /// Nombre principal en el idioma con el que coincidió la búsqueda. Como segundo nombre:
+    /// con la app en español, el inglés (el de warframe.market); con la app en inglés,
+    /// el español solo si se buscó en español.
+    pub fn from_item(it: &CatalogItem, matched: Lang, app: Lang) -> Self {
+        let (name, other) = match (matched, &it.name_es, app) {
+            (Lang::Es, Some(es), _) => (es.clone(), Some(it.name_en.clone())),
+            (_, es, Lang::Es) => (it.name_en.clone(), es.clone()),
+            (_, _, Lang::En) => (it.name_en.clone(), None),
         };
         SearchResultDto { slug: it.slug.clone(), name, other_name: other, thumb_url: asset_url(&it.thumb) }
     }
@@ -113,8 +120,8 @@ pub struct SettingsDto {
 
 pub fn item(state: &AppState, slug: &str) -> CmdResult<CatalogItem> {
     let cat = state.catalog.read().unwrap();
-    let cat = cat.as_ref().ok_or("El catálogo todavía se está cargando")?;
-    cat.get(slug).cloned().ok_or_else(|| format!("No encontré el artículo {slug}"))
+    let cat = cat.as_ref().ok_or_else(|| wfm_core::i18n::tr("El catálogo todavía se está cargando", "The catalog is still loading"))?;
+    cat.get(slug).cloned().ok_or_else(|| format!("{} {slug}", wfm_core::i18n::tr("No encontré el artículo", "Item not found:")))
 }
 
 fn cart_dto(cart: &Cart) -> CartDto {
@@ -148,7 +155,7 @@ pub fn search_items(query: String, state: State<'_, AppState>) -> Vec<SearchResu
     let Some(cat) = cat.as_ref() else { return vec![] };
     search(cat, &query, SEARCH_LIMIT)
         .into_iter()
-        .filter_map(|h| cat.get(&h.slug).map(|it| SearchResultDto::from_item(it, h.matched).with_thumb(&state, it)))
+        .filter_map(|h| cat.get(&h.slug).map(|it| SearchResultDto::from_item(it, h.matched, wfm_core::i18n::lang()).with_thumb(&state, it)))
         .collect()
 }
 
@@ -212,7 +219,7 @@ pub fn set_only_maxed(v: bool, state: State<'_, AppState>) {
 pub async fn copy_whisper(slug: String, order_id: String, app: AppHandle, state: State<'_, AppState>) -> CmdResult<bool> {
     let it = item(&state, &slug)?;
     let orders = state.orders(&slug, false).await.map_err(|e| e.to_string())?;
-    let o = orders.iter().find(|o| o.id == order_id).ok_or("Esa orden ya no está disponible")?;
+    let o = orders.iter().find(|o| o.id == order_id).ok_or_else(|| wfm_core::i18n::tr("Esa orden ya no está disponible", "That order is no longer available"))?;
     let rank = it.max_rank.map(|_| o.rank.unwrap_or(0));
     // A un comprador se le escribe para venderle; a un vendedor, para comprarle.
     let text = match o.r#type {
@@ -227,7 +234,7 @@ pub async fn compare_set(slug: String, state: State<'_, AppState>) -> CmdResult<
     let set = state.detailed_item(&slug).await?;
     let part_slugs: Vec<String> = {
         let cat = state.catalog.read().unwrap();
-        set_parts(cat.as_ref().ok_or("Catálogo no cargado")?, &set).into_iter().map(|p| p.slug.clone()).collect()
+        set_parts(cat.as_ref().ok_or_else(|| wfm_core::i18n::tr("Catálogo no cargado", "Catalog not loaded"))?, &set).into_iter().map(|p| p.slug.clone()).collect()
     };
     let mut parts: Vec<CatalogItem> = Vec::new();
     for s in part_slugs {
@@ -248,7 +255,7 @@ pub fn recents(state: State<'_, AppState>) -> Vec<SearchResultDto> {
     let cat = state.catalog.read().unwrap();
     let Some(cat) = cat.as_ref() else { return vec![] };
     state.recents.lock().unwrap().slugs.iter()
-        .filter_map(|s| cat.get(s).map(|it| SearchResultDto::from_item(it, Lang::Es).with_thumb(&state, it)))
+        .filter_map(|s| cat.get(s).map(|it| SearchResultDto::from_item(it, wfm_core::i18n::lang(), wfm_core::i18n::lang()).with_thumb(&state, it)))
         .collect()
 }
 
@@ -290,13 +297,6 @@ pub fn toggle_favorite(slug: String, rank_mode: Option<RankMode>, state: State<'
 }
 
 #[tauri::command]
-pub fn set_target_price(slug: String, rank_mode: Option<RankMode>, price: Option<u32>, state: State<'_, AppState>) -> CmdResult<()> {
-    let mut f = state.favorites.lock().unwrap();
-    f.set_target(&slug, rank_mode, price);
-    state.store.save(FAVORITES, &*f).map_err(|e| e.to_string())
-}
-
-#[tauri::command]
 pub fn cart_count(state: State<'_, AppState>) -> u32 {
     state.cart.lock().unwrap().lines.iter().map(|l| l.quantity).sum()
 }
@@ -315,7 +315,7 @@ fn save_cart(state: &AppState, cart: &Cart) -> CmdResult<CartDto> {
 pub async fn cart_add(slug: String, order_id: String, quantity: u32, state: State<'_, AppState>) -> CmdResult<CartDto> {
     let it = state.detailed_item(&slug).await?;
     let orders = state.orders(&slug, false).await.map_err(|e| e.to_string())?;
-    let o = orders.iter().find(|o| o.id == order_id).ok_or("Esa orden ya no está disponible")?;
+    let o = orders.iter().find(|o| o.id == order_id).ok_or_else(|| wfm_core::i18n::tr("Esa orden ya no está disponible", "That order is no longer available"))?;
     let rank = it.max_rank.map(|_| o.rank.unwrap_or(0));
     let mut c = state.cart.lock().unwrap();
     c.add(CartLine::new(&slug, &it.name_en, &o.user.ingame_name, &o.id, o.platinum, quantity, rank, it.trading_tax));
@@ -353,7 +353,7 @@ pub async fn cart_refresh(state: State<'_, AppState>) -> CmdResult<CartDto> {
 pub fn cart_copy_whisper(id: String, app: AppHandle, state: State<'_, AppState>) -> CmdResult<bool> {
     let text = {
         let c = state.cart.lock().unwrap();
-        let l = c.lines.iter().find(|l| l.id == id).ok_or("Esa línea ya no está en el carrito")?;
+        let l = c.lines.iter().find(|l| l.id == id).ok_or_else(|| wfm_core::i18n::tr("Esa línea ya no está en el carrito", "That line is no longer in the cart"))?;
         whisper(&l.seller, &l.item_name_en, l.platinum, l.rank)
     };
     copy_and_hide(&app, text)
@@ -364,7 +364,9 @@ pub fn settings(state: State<'_, AppState>) -> SettingsDto {
     SettingsDto { settings: state.settings.lock().unwrap().clone(), hotkey_error: state.hotkey_error.lock().unwrap().clone() }
 }
 
-pub const HOTKEY_TAKEN: &str = "Ese atajo está en uso, elige otro";
+pub fn hotkey_taken() -> &'static str {
+    wfm_core::i18n::tr("Ese atajo está en uso, elige otro", "That shortcut is in use, pick another one")
+}
 
 /// Qué atajo queda activo tras intentar cambiarlo: si el nuevo no se pudo
 /// registrar, se conserva el anterior y se informa el error.
@@ -372,7 +374,7 @@ pub fn hotkey_outcome(new_ok: bool, old: &str, new: &str) -> (String, Option<Str
     if new_ok {
         (new.to_string(), None)
     } else {
-        (old.to_string(), Some(HOTKEY_TAKEN.to_string()))
+        (old.to_string(), Some(hotkey_taken().to_string()))
     }
 }
 
@@ -392,12 +394,18 @@ pub fn apply_hotkey(app: &AppHandle, state: &AppState, old: &str, new: &str) -> 
 
 #[tauri::command]
 pub fn save_settings(mut s: Settings, app: AppHandle, state: State<'_, AppState>) -> CmdResult<SettingsDto> {
-    let (old, status_saved) = {
+    let (old, cur) = {
         let cur = state.settings.lock().unwrap();
-        (cur.hotkey.clone(), cur.status_saved.clone())
+        (cur.hotkey.clone(), cur.clone())
     };
-    // El estado guardado lo maneja el selector de estado, no esta pantalla.
-    s.status_saved = status_saved;
+    // Estos los manejan el selector de estado y la bienvenida, no esta pantalla.
+    s.status_saved = cur.status_saved;
+    s.device_id = cur.device_id;
+    s.welcome_done = cur.welcome_done;
+    if s.language != cur.language {
+        wfm_core::i18n::set_lang(wfm_core::i18n::parse(&s.language));
+        crate::refresh_tray(&app);
+    }
     s.hotkey = apply_hotkey(&app, &state, &old, &s.hotkey);
     let al = app.autolaunch();
     let _ = if s.autostart { al.enable() } else { al.disable() };
@@ -421,9 +429,30 @@ pub fn hide_window(app: AppHandle) {
     overlay::hide(&app);
 }
 
+
+/// Cambia el idioma de la app ("en" o "es") y lo guarda.
 #[tauri::command]
-pub fn take_pending_item(state: State<'_, AppState>) -> Option<String> {
-    state.pending_item.lock().unwrap().take()
+pub fn set_language(language: String, app: AppHandle, state: State<'_, AppState>) -> SettingsDto {
+    let lang = wfm_core::i18n::parse(&language);
+    wfm_core::i18n::set_lang(lang);
+    {
+        let mut s = state.settings.lock().unwrap();
+        s.language = if lang == Lang::Es { "es".into() } else { "en".into() };
+        let _ = state.store.save(SETTINGS, &*s);
+    }
+    crate::refresh_tray(&app);
+    settings(state)
+}
+
+/// Termina la bienvenida de la primera vez.
+#[tauri::command]
+pub fn finish_welcome(state: State<'_, AppState>) -> SettingsDto {
+    {
+        let mut s = state.settings.lock().unwrap();
+        s.welcome_done = true;
+        let _ = state.store.save(SETTINGS, &*s);
+    }
+    settings(state)
 }
 
 #[cfg(test)]
@@ -442,7 +471,7 @@ mod tests {
     fn failed_hotkey_change_keeps_previous() {
         let (keep, err) = hotkey_outcome(false, "Alt+Shift+M", "Ctrl+K");
         assert_eq!(keep, "Alt+Shift+M");
-        assert_eq!(err.as_deref(), Some(HOTKEY_TAKEN));
+        assert_eq!(err.as_deref(), Some(hotkey_taken()));
         let (keep, err) = hotkey_outcome(true, "Alt+Shift+M", "Ctrl+K");
         assert_eq!(keep, "Ctrl+K");
         assert_eq!(err, None);
@@ -459,14 +488,20 @@ mod tests {
 
     #[test]
     fn search_dto_uses_matched_language() {
-        let es = SearchResultDto::from_item(&it(Some("Continuidad Primaria")), Lang::Es);
+        let es = SearchResultDto::from_item(&it(Some("Continuidad Primaria")), Lang::Es, Lang::Es);
         assert_eq!(es.name, "Continuidad Primaria");
         assert_eq!(es.other_name.as_deref(), Some("Primed Continuity"));
-        let en = SearchResultDto::from_item(&it(Some("Continuidad Primaria")), Lang::En);
+        let en = SearchResultDto::from_item(&it(Some("Continuidad Primaria")), Lang::En, Lang::Es);
         assert_eq!(en.name, "Primed Continuity");
-        let only_en = SearchResultDto::from_item(&it(None), Lang::Es);
+        assert_eq!(en.other_name.as_deref(), Some("Continuidad Primaria"));
+        let only_en = SearchResultDto::from_item(&it(None), Lang::Es, Lang::Es);
         assert_eq!(only_en.name, "Primed Continuity");
         assert_eq!(only_en.other_name, None);
+        // App en inglés: sin nombre en español salvo que se haya buscado en español.
+        let app_en = SearchResultDto::from_item(&it(Some("Continuidad Primaria")), Lang::En, Lang::En);
+        assert_eq!((app_en.name.as_str(), app_en.other_name.as_deref()), ("Primed Continuity", None));
+        let app_en_es = SearchResultDto::from_item(&it(Some("Continuidad Primaria")), Lang::Es, Lang::En);
+        assert_eq!(app_en_es.other_name.as_deref(), Some("Primed Continuity"));
     }
 }
 
@@ -490,7 +525,7 @@ pub async fn rotations(force: bool, state: State<'_, AppState>) -> CmdResult<Rot
                 w.raw = Some(raw);
                 w.error = None;
             }
-            Err(e) => w.error = Some(format!("No pude actualizar las rotaciones: {e}")),
+            Err(e) => w.error = Some(format!("{}: {e}", wfm_core::i18n::tr("No pude actualizar las rotaciones", "Couldn't update the rotations"))),
         }
         w.fetched = Some(std::time::Instant::now());
     }
@@ -507,5 +542,5 @@ pub async fn rotations(force: bool, state: State<'_, AppState>) -> CmdResult<Rot
     }
     let empty = world::RawWorld::default();
     let raw = w.raw.as_ref().unwrap_or(&empty);
-    Ok(RotationsDto { rotations: world::build(raw, &w.arbys, &w.nodes, chrono::Utc::now()), error: w.error.clone() })
+    Ok(RotationsDto { rotations: world::build(raw, &w.arbys, &w.nodes, chrono::Utc::now(), wfm_core::i18n::lang()), error: w.error.clone() })
 }

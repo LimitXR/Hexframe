@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { tr } from "../lib/i18n.svelte";
   import { onMount } from "svelte";
   import { listen } from "@tauri-apps/api/event";
   import { api, errorText } from "../lib/api";
@@ -12,20 +13,20 @@
   let keepIdx = $state(0);
   let now = $state(Date.now());
 
-  const KEEPS: { label: string; keep: Keep; title: string }[] = [
-    { label: "", keep: { kind: "Session" }, title: "Hasta cerrar Hexframe" },
-    { label: "30m", keep: { kind: "Minutes", minutes: 30 }, title: "30 minutos" },
-    { label: "1h", keep: { kind: "Minutes", minutes: 60 }, title: "1 hora" },
-    { label: "2h", keep: { kind: "Minutes", minutes: 120 }, title: "2 horas" },
-    { label: "4h", keep: { kind: "Minutes", minutes: 240 }, title: "4 horas" },
-    { label: "8h", keep: { kind: "Minutes", minutes: 480 }, title: "8 horas" },
-    { label: "", keep: { kind: "Forever" }, title: "Sin límite" },
-  ];
-  const OPTIONS: { value: PresenceStatus; label: string }[] = [
-    { value: "online", label: "En línea" },
-    { value: "ingame", label: "En el juego" },
+  const KEEPS: { label: string; keep: Keep; title: string }[] = $derived([
+    { label: "", keep: { kind: "Session" }, title: tr("Hasta cerrar Hexframe", "Until Hexframe closes") },
+    { label: "30m", keep: { kind: "Minutes", minutes: 30 }, title: tr("30 minutos", "30 minutes") },
+    { label: "1h", keep: { kind: "Minutes", minutes: 60 }, title: tr("1 hora", "1 hour") },
+    { label: "2h", keep: { kind: "Minutes", minutes: 120 }, title: tr("2 horas", "2 hours") },
+    { label: "4h", keep: { kind: "Minutes", minutes: 240 }, title: tr("4 horas", "4 hours") },
+    { label: "8h", keep: { kind: "Minutes", minutes: 480 }, title: tr("8 horas", "8 hours") },
+    { label: "", keep: { kind: "Forever" }, title: tr("Sin límite", "No limit") },
+  ]);
+  const OPTIONS: { value: PresenceStatus; label: string }[] = $derived([
+    { value: "online", label: tr("En línea", "Online") },
+    { value: "ingame", label: tr("En el juego", "In game") },
     { value: "invisible", label: "Invisible" },
-  ];
+  ]);
   const label = (s: PresenceStatus) => OPTIONS.find((o) => o.value === s)?.label ?? s;
 
   onMount(() => {
@@ -94,10 +95,10 @@
   const tone = $derived(!p || !p.logged_in || !p.connected ? "off" : p.status);
   const title = $derived(
     !p || !p.logged_in
-      ? "Estado: sin sesión (tocá para iniciar sesión)"
+      ? tr("Estado: sin sesión (tocá para iniciar sesión)", "Status: signed out (click to sign in)")
       : !p.connected
-        ? `Estado: ${label(p.status)} (conectando…)`
-        : `Estado: ${label(p.status)}`,
+        ? tr(`Estado: ${label(p.status)} (conectando…)`, `Status: ${label(p.status)} (connecting…)`)
+        : tr(`Estado: ${label(p.status)}`, `Status: ${label(p.status)}`),
   );
 </script>
 
@@ -110,20 +111,20 @@
   </button>
 
   {#if open && p}
-    <div class="menu" role="dialog" aria-label="Tu estado en warframe.market">
-      <p class="head">Tu estado</p>
-      <div class="opts" role="radiogroup" aria-label="Estado">
+    <div class="menu" role="dialog" aria-label={tr("Tu estado en warframe.market", "Your warframe.market status")}>
+      <p class="head">{tr("Tu estado", "Your status")}</p>
+      <div class="opts" role="radiogroup" aria-label={tr("Estado", "Status")}>
         {#each OPTIONS as o}
           <button role="radio" aria-checked={p.status === o.value} class="opt" onclick={() => choose(o.value)}>
             <span class="dot {o.value}" aria-hidden="true"></span>
             {o.label}
-            {#if p.status === o.value && !p.manual}<span class="auto">automático</span>{/if}
+            {#if p.status === o.value && !p.manual}<span class="auto">{tr("automático", "automatic")}</span>{/if}
           </button>
         {/each}
       </div>
 
-      <p class="sub">Mantener estado por</p>
-      <div class="keeps" role="radiogroup" aria-label="Mantener estado por">
+      <p class="sub">{tr("Mantener estado por", "Keep status for")}</p>
+      <div class="keeps" role="radiogroup" aria-label={tr("Mantener estado por", "Keep status for")}>
         {#each KEEPS as k, i}
           <button role="radio" aria-checked={keepIdx === i} class="keep" title={k.title} aria-label={k.title} onclick={() => pickKeep(i)}>
             {#if k.keep.kind === "Session"}
@@ -137,15 +138,15 @@
 
       <p class="note">
         {#if p.manual}
-          {#if p.keep_forever}Se mantiene hasta que lo cambies.
-          {:else if p.keep_until}Se mantiene {remaining(p.keep_until)} más, aunque cierres Hexframe.
-          {:else}Se mantiene hasta que cierres Hexframe.{/if}
-          <button class="link" onclick={auto}>Volver a automático</button>
+          {#if p.keep_forever}{tr("Se mantiene hasta que lo cambies.", "Kept until you change it.")}
+          {:else if p.keep_until}{tr(`Se mantiene ${remaining(p.keep_until)} más, aunque cierres Hexframe.`, `Kept for ${remaining(p.keep_until)} more, even if you close Hexframe.`)}
+          {:else}{tr("Se mantiene hasta que cierres Hexframe.", "Kept until you close Hexframe.")}{/if}
+          <button class="link" onclick={auto}>{tr("Volver a automático", "Back to automatic")}</button>
         {:else}
-          Automático: En el juego mientras Warframe está abierto{#if p.game_running} (abierto ahora){/if}, si no En línea.
+          {tr("Automático: En el juego mientras Warframe está abierto", "Automatic: In game while Warframe is open")}{#if p.game_running}{tr(" (abierto ahora)", " (open now)")}{/if}{tr(", si no En línea.", ", otherwise Online.")}
         {/if}
       </p>
-      {#if !p.connected}<p class="note warn">Conectando con warframe.market…</p>{/if}
+      {#if !p.connected}<p class="note warn">{tr("Conectando con warframe.market…", "Connecting to warframe.market…")}</p>{/if}
     </div>
   {/if}
 </div>

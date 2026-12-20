@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { tr, i18n } from "../lib/i18n.svelte";
   import { api, errorText, fmt } from "../lib/api";
   import { back, go, showToast, toastOnNextShow, orderFilters, refreshCartCount } from "../lib/nav.svelte";
   import type { Item, OrderRow, RankMode, StatusFilter } from "../lib/types";
@@ -76,7 +77,7 @@
 
   async function refresh() {
     await loadOrders(true);
-    if (orders && !error) showToast(orderFilters.kind === "sell" ? "Vendedores actualizados" : "Compradores actualizados");
+    if (orders && !error) showToast(orderFilters.kind === "sell" ? tr("Vendedores actualizados", "Sellers refreshed") : tr("Compradores actualizados", "Buyers refreshed"));
   }
 
   function setStatus(v: StatusFilter) {
@@ -98,14 +99,14 @@
 
   async function toggleFav() {
     fav = await api.toggleFavorite(slug, rankMode);
-    showToast(fav ? "Agregado a favoritos" : "Quitado de favoritos");
+    showToast(fav ? tr("Agregado a favoritos", "Added to favorites") : tr("Quitado de favoritos", "Removed from favorites"));
   }
 
   async function buy(o: OrderRow) {
     busy = o.order_id;
     try {
       const hidden = await api.copyWhisper(slug, o.order_id);
-      const msg = `Mensaje para ${o.seller} copiado: pégalo en el chat del juego`;
+      const msg = tr(`Mensaje para ${o.seller} copiado: pégalo en el chat del juego`, `Message to ${o.seller} copied: paste it in the game chat`);
       if (hidden) toastOnNextShow(msg);
       else showToast(msg);
     } catch (e) {
@@ -119,41 +120,41 @@
     try {
       await api.cartAdd(slug, o.order_id, 1);
       await refreshCartCount();
-      showToast("Agregado al carrito");
+      showToast(tr("Agregado al carrito", "Added to cart"));
     } catch (e) {
       showToast(errorText(e));
     }
   }
 
   const emptyText = $derived.by(() => {
-    const who = orderFilters.kind === "sell" ? "vende" : "compra";
-    if (orderFilters.status === "ingame") return `Nadie en el juego ${who} este artículo con estos filtros`;
-    if (orderFilters.status === "online") return `Nadie conectado ${who} este artículo con estos filtros`;
-    return `Nadie ${who} este artículo con estos filtros`;
+    const who = orderFilters.kind === "sell" ? tr("vende", "selling") : tr("compra", "buying");
+    if (orderFilters.status === "ingame") return tr(`Nadie en el juego ${who} este artículo con estos filtros`, `Nobody in game is ${who} this item with these filters`);
+    if (orderFilters.status === "online") return tr(`Nadie conectado ${who} este artículo con estos filtros`, `Nobody online is ${who} this item with these filters`);
+    return tr(`Nadie ${who} este artículo con estos filtros`, `Nobody is ${who} this item with these filters`);
   });
 </script>
 
 {#if error && !item}
-  <ErrorBanner text={error} action="Volver" onaction={back} />
+  <ErrorBanner text={error} action={tr("Volver", "Back")} onaction={back} />
 {:else if item}
   <div class="layout">
     <aside class="info">
       {#if item.effect?.card && !cardFailed}
         <div class="art card">
-          <img src={item.effect.card} alt="Carta de {item.name_en}" onerror={() => (cardFailed = true)} />
+          <img src={item.effect.card} alt={tr(`Carta de ${item.name_en}`, `${item.name_en} card`)} onerror={() => (cardFailed = true)} />
         </div>
       {:else}
         <div class="art"><Thumb src={item.icon_url ?? item.thumb_url} size={168} alt="" /></div>
       {/if}
       {#if item.set}
-        <nav class="parts" aria-label="Set y sus partes">
+        <nav class="parts" aria-label={tr("Set y sus partes", "Set and its parts")}>
           {#each [item.set, ...item.parts] as p (p.slug)}
             <button
               class="part"
               aria-current={p.slug === item.slug ? "page" : undefined}
               onclick={() => p.slug !== item?.slug && go({ name: "item", slug: p.slug })}
-              title={p.slug === item.slug ? p.name : `Ver ${p.name}`}
-              aria-label={p.slug === item.slug ? `${p.name} (estás aquí)` : `Ver ${p.name}`}
+              title={p.slug === item.slug ? p.name : tr(`Ver ${p.name}`, `View ${p.name}`)}
+              aria-label={p.slug === item.slug ? tr(`${p.name} (estás aquí)`, `${p.name} (you are here)`) : tr(`Ver ${p.name}`, `View ${p.name}`)}
             >
               <Thumb src={p.thumb_url} fallback={item.set.thumb_url} size={36} alt="" />
               {#if p.quantity > 1}<span class="qty">×{p.quantity}</span>{/if}
@@ -162,21 +163,21 @@
         </nav>
       {/if}
       <h1>{item.name}</h1>
-      {#if item.name_es && item.name_es !== item.name_en}<p class="alt">{item.name_en}</p>{/if}
+      {#if item.name !== item.name_en}<p class="alt">{item.name_en}</p>{/if}
       <dl class="stats">
-        <div><dt>Tax</dt><dd class="num">{fmt(item.trading_tax)}<span class="u"> créditos</span></dd></div>
-        <div><dt>Ducados</dt><dd class="num">{item.ducats ? fmt(item.ducats) : "—"}</dd></div>
-        {#if item.max_rank !== null}<div><dt>Rango máximo</dt><dd class="num">{item.max_rank}</dd></div>{/if}
-        {#if item.vaulted}<div><dt>Estado</dt><dd class="vault">En la Bóveda</dd></div>{/if}
+        <div><dt>Tax</dt><dd class="num">{fmt(item.trading_tax)}<span class="u">{tr(" créditos", " credits")}</span></dd></div>
+        <div><dt>{tr("Ducados", "Ducats")}</dt><dd class="num">{item.ducats ? fmt(item.ducats) : "—"}</dd></div>
+        {#if item.max_rank !== null}<div><dt>{tr("Rango máximo", "Max rank")}</dt><dd class="num">{item.max_rank}</dd></div>{/if}
+        {#if item.vaulted}<div><dt>{tr("Estado", "Status")}</dt><dd class="vault">{tr("En la Bóveda", "Vaulted")}</dd></div>{/if}
       </dl>
       {#if ranks.length}
         <section class="effect" aria-labelledby="effect-title">
           <div class="effect-head">
-            <h2 id="effect-title">Efecto <span class="muted">en inglés</span></h2>
-            {#if ranks.length > 1}<span class="muted">Rango {shownRank}</span>{/if}
+            <h2 id="effect-title">{tr("Efecto", "Effect")}{#if i18n.lang === "es"} <span class="muted">en inglés</span>{/if}</h2>
+            {#if ranks.length > 1}<span class="muted">{tr("Rango", "Rank")} {shownRank}</span>{/if}
           </div>
           {#if ranks.length > 1}
-            <div class="rankpick" role="group" aria-label="Rango del efecto" style:grid-template-columns="repeat({ranks.length}, minmax(0, 1fr))">
+            <div class="rankpick" role="group" aria-label={tr("Rango del efecto", "Effect rank")} style:grid-template-columns="repeat({ranks.length}, minmax(0, 1fr))">
               {#each ranks as _, r}
                 <button class="rk" aria-pressed={shownRank === r} onclick={() => (pickedRank = r)}>{r}</button>
               {/each}
@@ -189,7 +190,7 @@
       {/if}
       <button class="btn favbtn" aria-pressed={fav} onclick={toggleFav}>
         <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 4.5l2.3 4.7 5.2.8-3.8 3.7.9 5.2-4.6-2.4-4.6 2.4.9-5.2L4.5 10l5.2-.8Z" fill={fav ? "currentColor" : "none"} stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" /></svg>
-        {fav ? "En favoritos" : "Agregar a favoritos"}{#if item.is_ranked}<span class="muted"> ({onlyMaxed ? "maxeado" : "rango 0"})</span>{/if}
+        {fav ? tr("En favoritos", "In favorites") : tr("Agregar a favoritos", "Add to favorites")}{#if item.is_ranked}<span class="muted"> ({onlyMaxed ? tr("maxeado", "max rank") : tr("rango 0", "rank 0")})</span>{/if}
       </button>
       {#if item.set_root}
         <SetComparePanel {slug} />
@@ -198,71 +199,71 @@
 
     <section class="orders" aria-labelledby="orders-title">
       <div class="head">
-        <h2 id="orders-title">{orderFilters.kind === "sell" ? "Vendedores" : "Compradores"}{#if item.is_ranked && onlyMaxed} <span class="sub">rango {item.max_rank}</span>{/if}</h2>
-        {#if orders}<span class="count">{orders.length} {orders.length === 1 ? "orden" : "órdenes"}</span>{/if}
+        <h2 id="orders-title">{orderFilters.kind === "sell" ? tr("Vendedores", "Sellers") : tr("Compradores", "Buyers")}{#if item.is_ranked && onlyMaxed} <span class="sub">{tr("rango", "rank")} {item.max_rank}</span>{/if}</h2>
+        {#if orders}<span class="count">{orders.length} {orders.length === 1 ? tr("orden", "order") : tr("órdenes", "orders")}</span>{/if}
       </div>
 
       <div class="filters" bind:offsetHeight={filtersH}>
         <div class="group">
-          <span class="label">Tipo de pedido</span>
-          <div class="kind" role="radiogroup" aria-label="Tipo de pedido">
+          <span class="label">{tr("Tipo de pedido", "Order type")}</span>
+          <div class="kind" role="radiogroup" aria-label={tr("Tipo de pedido", "Order type")}>
             <button role="radio" class="k sell" aria-checked={orderFilters.kind === "sell"} onclick={() => setKind("sell")}>
-              <span class="kd" aria-hidden="true"></span>Vendedores
+              <span class="kd" aria-hidden="true"></span>{tr("Vendedores", "Sellers")}
             </button>
             <button role="radio" class="k buy" aria-checked={orderFilters.kind === "buy"} onclick={() => setKind("buy")}>
-              <span class="kd" aria-hidden="true"></span>Compradores
+              <span class="kd" aria-hidden="true"></span>{tr("Compradores", "Buyers")}
             </button>
           </div>
         </div>
         <div class="group">
-          <span class="label">Estado</span>
+          <span class="label">{tr("Estado", "Status")}</span>
           <StatusFilterBar value={orderFilters.status} onchange={setStatus} />
         </div>
         <div class="group">
-          <span class="label">Precio</span>
+          <span class="label">{tr("Precio", "Price")}</span>
           <div class="range">
-            <label><span class="sr-only">Precio mínimo en platino</span>
-              <input class="input num" type="number" min="0" inputmode="numeric" placeholder="Mín" value={minPrice ?? ""} oninput={(e) => onPrice("min", e.currentTarget.value)} />
+            <label><span class="sr-only">{tr("Precio mínimo en platino", "Minimum price in platinum")}</span>
+              <input class="input num" type="number" min="0" inputmode="numeric" placeholder={tr("Mín", "Min")} value={minPrice ?? ""} oninput={(e) => onPrice("min", e.currentTarget.value)} />
             </label>
-            <span class="muted">a</span>
-            <label><span class="sr-only">Precio máximo en platino</span>
-              <input class="input num" type="number" min="0" inputmode="numeric" placeholder="Máx" value={maxPrice ?? ""} oninput={(e) => onPrice("max", e.currentTarget.value)} />
+            <span class="muted">{tr("a", "to")}</span>
+            <label><span class="sr-only">{tr("Precio máximo en platino", "Maximum price in platinum")}</span>
+              <input class="input num" type="number" min="0" inputmode="numeric" placeholder={tr("Máx", "Max")} value={maxPrice ?? ""} oninput={(e) => onPrice("max", e.currentTarget.value)} />
             </label>
-            <span class="muted">platino</span>
+            <span class="muted">{tr("platino", "platinum")}</span>
           </div>
         </div>
         <div class="tools">
           {#if item.is_ranked}
-            <button class="btn tool" aria-pressed={onlyMaxed} onclick={toggleMaxed}>Solo maxeados</button>
+            <button class="btn tool" aria-pressed={onlyMaxed} onclick={toggleMaxed}>{tr("Solo maxeados", "Max rank only")}</button>
           {/if}
           <OrderPanel {item} kind="buy" onchanged={() => loadOrders(true)} />
           <OrderPanel {item} kind="sell" onchanged={() => loadOrders(true)} />
-          <button class="btn tool" onclick={refresh} disabled={orders === null} title="Volver a pedir las órdenes a warframe.market">
+          <button class="btn tool" onclick={refresh} disabled={orders === null} title={tr("Volver a pedir las órdenes a warframe.market", "Fetch the orders from warframe.market again")}>
             <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 5v6h-6" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" /></svg>
-            Actualizar
+            {tr("Actualizar", "Refresh")}
           </button>
         </div>
       </div>
 
       {#if error}
-        <ErrorBanner text={error} action="Reintentar" onaction={loadOrders} />
+        <ErrorBanner text={error} action={tr("Reintentar", "Retry")} onaction={loadOrders} />
       {:else if orders === null}
         <div class="loading">{#each Array(8) as _}<div class="sk"></div>{/each}</div>
       {:else if !orders.length}
         <div class="empty">
           <p class="t">{emptyText}</p>
-          {#if orderFilters.status !== "all"}<button class="btn" onclick={() => setStatus("all")}>Ver todos</button>{/if}
+          {#if orderFilters.status !== "all"}<button class="btn" onclick={() => setStatus("all")}>{tr("Ver todos", "Show all")}</button>{/if}
         </div>
       {:else}
         <table style:--sticky-top="{filtersH}px">
           <thead>
             <tr>
-              <th scope="col" colspan="2">{orderFilters.kind === "sell" ? "Vendedor" : "Comprador"}</th>
-              <th scope="col" class="r">Reputación</th>
-              <th scope="col" class="r">Precio</th>
-              <th scope="col" class="r">Cantidad</th>
-              {#if item.is_ranked}<th scope="col" class="r">Rango</th>{/if}
-              <th scope="col"><span class="sr-only">Acciones</span></th>
+              <th scope="col" colspan="2">{orderFilters.kind === "sell" ? tr("Vendedor", "Seller") : tr("Comprador", "Buyer")}</th>
+              <th scope="col" class="r">{tr("Reputación", "Reputation")}</th>
+              <th scope="col" class="r">{tr("Precio", "Price")}</th>
+              <th scope="col" class="r">{tr("Cantidad", "Quantity")}</th>
+              {#if item.is_ranked}<th scope="col" class="r">{tr("Rango", "Rank")}</th>{/if}
+              <th scope="col"><span class="sr-only">{tr("Acciones", "Actions")}</span></th>
             </tr>
           </thead>
           <tbody>
@@ -275,7 +276,7 @@
                   <span class="seller">{o.seller}</span>
                   <StatusDot status={o.status} />
                 </td>
-                <td class="r num rep" title="Reputación en warframe.market">
+                <td class="r num rep" title={tr("Reputación en warframe.market", "warframe.market reputation")}>
                   <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M7 11v8H4v-8Zm3 8h7.5a2 2 0 0 0 2-1.6l1-5A2 2 0 0 0 18.5 10H14l.6-3.4A1.6 1.6 0 0 0 13 4.7L10 11Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" /></svg>
                   {fmt(o.reputation)}
                 </td>
@@ -288,9 +289,9 @@
                       class="btn primary"
                       disabled={busy === o.order_id}
                       onclick={() => buy(o)}
-                      title="Copia el mensaje para {o.seller} y oculta la ventana: pégalo en el chat del juego"
-                    >Comprar</button>
-                    <button class="btn icon" onclick={() => addToCart(o)} aria-label="Agregar al carrito" title="Agregar al carrito">
+                      title={tr(`Copia el mensaje para ${o.seller} y oculta la ventana: pégalo en el chat del juego`, `Copies the message to ${o.seller} and hides the window: paste it in the game chat`)}
+                    >{tr("Comprar", "Buy")}</button>
+                    <button class="btn icon" onclick={() => addToCart(o)} aria-label={tr("Agregar al carrito", "Add to cart")} title={tr("Agregar al carrito", "Add to cart")}>
                       <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M4 5h2l2.2 10h9.6L20 8H7.2M12 9.5v4M10 11.5h4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></svg>
                     </button>
                   {:else}
@@ -298,8 +299,8 @@
                       class="btn primary"
                       disabled={busy === o.order_id}
                       onclick={() => buy(o)}
-                      title="Copia el mensaje para venderle a {o.seller} y oculta la ventana: pégalo en el chat del juego"
-                    >Vender</button>
+                      title={tr(`Copia el mensaje para venderle a ${o.seller} y oculta la ventana: pégalo en el chat del juego`, `Copies the message to sell to ${o.seller} and hides the window: paste it in the game chat`)}
+                    >{tr("Vender", "Sell")}</button>
                   {/if}
                 </td>
               </tr>

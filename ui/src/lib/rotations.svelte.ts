@@ -1,3 +1,4 @@
+import { locale } from "./i18n.svelte";
 // Rotaciones del juego compartidas entre Inicio y la sección Rotaciones, con un reloj que late cada segundo.
 import { api, errorText } from "./api";
 import type { Rotations } from "./types";
@@ -59,29 +60,30 @@ export function countdown(until: number, now: number): string {
   return `${m}m ${s}s`;
 }
 
-const timeFmt = new Intl.DateTimeFormat("es-AR", { hour: "2-digit", minute: "2-digit" });
-const dayFmt = new Intl.DateTimeFormat("es-AR", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
-
-/** Hora local: "07:00" si es hoy, "jue 25 dic 11:00" si no. */
+/** Hora local: "07:00" si es hoy, "jue 25 dic 11:00" si no (en el idioma de la app). */
 export function localTime(ms: number): string {
   const d = new Date(ms);
-  return d.toDateString() === new Date().toDateString() ? timeFmt.format(d) : dayFmt.format(d);
+  const today = d.toDateString() === new Date().toDateString();
+  const opts: Intl.DateTimeFormatOptions = today
+    ? { hour: "2-digit", minute: "2-digit" }
+    : { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" };
+  return new Intl.DateTimeFormat(locale(), opts).format(d);
 }
 
 /** Color de acento para cada estado de ciclo. */
 export function stateTone(state: string): string {
   switch (state) {
-    case "Día": return "#f2c14e";
-    case "Noche": return "#7ba7ff";
-    case "Cálido": return "#f08a4b";
-    case "Frío": return "#7fd3e8";
+    case "Día": case "Day": return "#f2c14e";
+    case "Noche": case "Night": return "#7ba7ff";
+    case "Cálido": case "Warm": return "#f08a4b";
+    case "Frío": case "Cold": return "#7fd3e8";
     case "Fass": return "#f06a5a";
     case "Vome": return "#8f7bff";
-    case "Alegría": return "#3fd0b6";
-    case "Ira": return "#f06a5a";
-    case "Envidia": return "#8fd14f";
-    case "Pena": return "#7ba7ff";
-    case "Miedo": return "#b48cff";
+    case "Alegría": case "Joy": return "#3fd0b6";
+    case "Ira": case "Anger": return "#f06a5a";
+    case "Envidia": case "Envy": return "#8fd14f";
+    case "Pena": case "Sorrow": return "#7ba7ff";
+    case "Miedo": case "Fear": return "#b48cff";
     case "Corpus": return "#5fb4ff";
     case "Grineer": return "#d9a441";
     default: return "#dbe5f0";
