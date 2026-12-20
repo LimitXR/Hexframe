@@ -137,3 +137,18 @@ fn status_filter_parses_from_ui_names() {
     let f: StatusFilter = serde_json::from_str("\"ingame\"").unwrap();
     assert_eq!(f, StatusFilter::Ingame);
 }
+
+#[test]
+fn suggested_price_is_cheapest_ingame_seller_of_that_rank_excluding_me() {
+    let orders = vec![
+        o("a", Sell, 30, Some(0), "Me", Ingame),
+        o("b", Sell, 35, Some(0), "Other", Online),
+        o("c", Sell, 40, Some(0), "Third", Ingame),
+        o("d", Sell, 20, Some(10), "Maxed", Ingame),
+        o("e", Buy, 50, Some(0), "Buyer", Ingame),
+    ];
+    assert_eq!(suggested_price(&orders, Some(0), "me"), Some(40));
+    assert_eq!(suggested_price(&orders, Some(10), "me"), Some(20));
+    assert_eq!(suggested_price(&orders, None, "me"), Some(20));
+    assert_eq!(suggested_price(&orders, Some(5), "me"), None);
+}

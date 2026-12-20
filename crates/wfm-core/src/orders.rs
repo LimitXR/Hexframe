@@ -95,3 +95,15 @@ pub fn lowest_price(orders: &[ApiOrder], rank: Option<u8>) -> Option<u32> {
         .map(|o| o.platinum)
         .min()
 }
+
+/// Precio sugerido para vender: el más barato de quienes están en el juego ahora,
+/// del mismo rango y sin contar las órdenes propias (`me`, sin distinguir mayúsculas).
+pub fn suggested_price(orders: &[ApiOrder], rank: Option<u8>, me: &str) -> Option<u32> {
+    orders
+        .iter()
+        .filter(|o| o.r#type == OrderType::Sell && o.user.status == UserStatus::Ingame)
+        .filter(|o| !o.user.ingame_name.eq_ignore_ascii_case(me))
+        .filter(|o| rank.map_or(true, |r| o.rank.unwrap_or(0) == r))
+        .map(|o| o.platinum)
+        .min()
+}

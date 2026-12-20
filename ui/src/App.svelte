@@ -3,7 +3,7 @@
   import { getCurrentWindow } from "@tauri-apps/api/window";
   import { listen } from "@tauri-apps/api/event";
   import { api } from "./lib/api";
-  import { nav, go, back, searchState, focusSearch, toast, showToast, cartState, refreshCartCount } from "./lib/nav.svelte";
+  import { nav, go, back, searchState, focusSearch, toast, showToast, cartState, refreshCartCount, refreshAccount } from "./lib/nav.svelte";
   import type { CatalogStatus } from "./lib/types";
   import Search from "./routes/Search.svelte";
   import ItemView from "./routes/Item.svelte";
@@ -11,6 +11,7 @@
   import CartView from "./routes/Cart.svelte";
   import SettingsView from "./routes/Settings.svelte";
   import RotationsView from "./routes/Rotations.svelte";
+  import MyOrdersView from "./routes/MyOrders.svelte";
   import Toast from "./components/Toast.svelte";
   import ErrorBanner from "./components/ErrorBanner.svelte";
 
@@ -55,10 +56,13 @@
     });
     api.windowMode().then((m) => (mode = m));
     const unMode = listen<"overlay" | "window">("window-mode", (e) => (mode = e.payload));
+    refreshAccount();
+    const unAcc = listen("account-changed", () => refreshAccount());
     onShown();
     return () => {
       un.then((f) => f());
       unMode.then((f) => f());
+      unAcc.then((f) => f());
     };
   });
 
@@ -91,6 +95,7 @@
     { name: "favorites", label: "Favoritos", icon: "M12 4.5l2.3 4.7 5.2.8-3.8 3.7.9 5.2-4.6-2.4-4.6 2.4.9-5.2L4.5 10l5.2-.8Z" },
     { name: "rotations", label: "Rotaciones", icon: "M12 4a8 8 0 1 0 8 8M12 8v4l3 2M17 3.5l3 .5-.5 3" },
   ] as const;
+  const ordersIcon = "M4 12.6V5a1 1 0 0 1 1-1h7.6a1 1 0 0 1 .7.3l6.4 6.4a1 1 0 0 1 0 1.4l-7.6 7.6a1 1 0 0 1-1.4 0l-6.4-6.4a1 1 0 0 1-.3-.7ZM8.5 8.5h.01";
   const cartIcon = "M4 5h2l2.2 10h9.6L20 8H7.2M10 19.5a.5.5 0 1 0 0-1M17 19.5a.5.5 0 1 0 0-1";
   const gearIcon =
     "M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z";
@@ -128,6 +133,10 @@
       />
     </label>
     <div class="right" data-tauri-drag-region>
+      <button class="tab" aria-current={activeTab === "orders" ? "page" : undefined} onclick={() => go({ name: "orders" })}>
+        <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d={ordersIcon} fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" /></svg>
+        <span class="label">Mis órdenes</span>
+      </button>
       <button class="tab" aria-current={activeTab === "cart" ? "page" : undefined} onclick={() => go({ name: "cart" })}>
         <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d={cartIcon} fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" /></svg>
         <span class="label">Carrito</span>
@@ -191,6 +200,8 @@
       <CartView />
     {:else if nav.view.name === "rotations"}
       <RotationsView />
+    {:else if nav.view.name === "orders"}
+      <MyOrdersView />
     {:else}
       <SettingsView
         onsaved={(s) => {

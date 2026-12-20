@@ -1,6 +1,6 @@
 // Wrappers tipados de los comandos de Tauri.
 import { invoke } from "@tauri-apps/api/core";
-import type { Account, Rotations, Cart, CatalogStatus, Favorite, Item, OrderRow, RankMode, SearchResult, SetComparison, Settings, StatusFilter } from "./types";
+import type { Account, MyOrder, Rotations, Cart, CatalogStatus, Favorite, Item, OrderRow, RankMode, SearchResult, SetComparison, Settings, StatusFilter } from "./types";
 
 export const api = {
   catalogStatus: () => invoke<CatalogStatus>("catalog_status"),
@@ -37,6 +37,14 @@ export const api = {
   account: () => invoke<Account>("account_status"),
   loginStart: () => invoke<void>("login_start"),
   logout: () => invoke<Account>("logout"),
+  myOrders: () => invoke<MyOrder[]>("my_orders"),
+  suggestPrice: (slug: string, rank: number | null) => invoke<number | null>("suggest_price", { slug, rank }),
+  createSellOrder: (slug: string, platinum: number, quantity: number, rank: number | null, visible: boolean) =>
+    invoke<MyOrder>("create_sell_order", { slug, platinum, quantity, rank, visible }),
+  updateMyOrder: (id: string, slug: string, changes: { platinum?: number; quantity?: number; visible?: boolean }) =>
+    invoke<MyOrder>("update_my_order", { id, slug, platinum: changes.platinum ?? null, quantity: changes.quantity ?? null, visible: changes.visible ?? null }),
+  closeMyOrder: (id: string, slug: string) => invoke<void>("close_my_order", { id, slug }),
+  deleteMyOrder: (id: string, slug: string) => invoke<void>("delete_my_order", { id, slug }),
 };
 
 /** Texto legible de un error devuelto por un comando. */

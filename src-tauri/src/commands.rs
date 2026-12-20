@@ -110,7 +110,7 @@ pub struct SettingsDto {
     pub hotkey_error: Option<String>,
 }
 
-fn item(state: &AppState, slug: &str) -> CmdResult<CatalogItem> {
+pub fn item(state: &AppState, slug: &str) -> CmdResult<CatalogItem> {
     let cat = state.catalog.read().unwrap();
     let cat = cat.as_ref().ok_or("El catálogo todavía se está cargando")?;
     cat.get(slug).cloned().ok_or_else(|| format!("No encontré el artículo {slug}"))

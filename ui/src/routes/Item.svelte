@@ -8,6 +8,7 @@
   import SetComparePanel from "../components/SetComparePanel.svelte";
   import ErrorBanner from "../components/ErrorBanner.svelte";
   import StatusFilterBar from "../components/StatusFilterBar.svelte";
+  import SellPanel from "../components/SellPanel.svelte";
 
   let { slug }: { slug: string } = $props();
 
@@ -158,6 +159,7 @@
         {#if item.max_rank !== null}<div><dt>Rango máximo</dt><dd class="num">{item.max_rank}</dd></div>{/if}
         {#if item.vaulted}<div><dt>Estado</dt><dd class="vault">En la Bóveda</dd></div>{/if}
       </dl>
+      <SellPanel {item} onchanged={loadOrders} />
       {#if ranks.length}
         <section class="effect" aria-labelledby="effect-title">
           <div class="effect-head">

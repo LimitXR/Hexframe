@@ -144,3 +144,16 @@ export interface Account {
   slug: string | null;
   error: string | null;
 }
+
+export interface MyOrder {
+  id: string;
+  type: "sell" | "buy";
+  platinum: number;
+  quantity: number;
+  rank: number | null;
+  visible: boolean;
+  slug: string;
+  name: string;
+  thumb_url: string | null;
+  max_rank: number | null;
+}

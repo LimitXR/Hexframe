@@ -5,6 +5,7 @@ mod account;
 mod alerts_task;
 mod commands;
 mod overlay;
+mod sell;
 mod state;
 
 use state::{AppState, CatalogStatus};
@@ -139,6 +140,12 @@ fn main() {
             account::account_status,
             account::login_start,
             account::logout,
+            sell::my_orders,
+            sell::suggest_price,
+            sell::create_sell_order,
+            sell::update_my_order,
+            sell::close_my_order,
+            sell::delete_my_order,
         ])
         .run(tauri::generate_context!())
         .expect("error al iniciar la app");

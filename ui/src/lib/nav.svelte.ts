@@ -5,6 +5,7 @@ export type View =
   | { name: "favorites" }
   | { name: "cart" }
   | { name: "rotations" }
+  | { name: "orders" }
   | { name: "settings" };
 
 export const nav = $state<{ view: View; history: View[] }>({ view: { name: "search" }, history: [] });
@@ -50,3 +51,15 @@ export const orderFilters = $state<{ status: import("./types").StatusFilter; min
   min: null,
   max: null,
 });
+
+/** Sesión de warframe.market (para mostrar Vender / Mis órdenes). */
+export const accountState = $state<{ account: import("./types").Account | null }>({ account: null });
+
+export async function refreshAccount() {
+  const { api } = await import("./api");
+  try {
+    accountState.account = await api.account();
+  } catch {
+    accountState.account = null;
+  }
+}
