@@ -1,0 +1,1 @@
+{"apiVersion": "synthetic", "data": {"id": "rps", "slug": "rhino_prime_set", "tags": ["set", "prime", "warframe"], "setRoot": true, "setParts": ["rps", "rpb", "rpn", "rpc", "rps2"], "quantityInSet": 1, "tradingTax": 0, "vaulted": true, "ducats": null, "i18n": {"en": {"name": "Rhino Prime Set"}, "es": {"name": "Set de Rhino Prime"}}}, "error": null}

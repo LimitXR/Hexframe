@@ -1,0 +1,21 @@
+[package]
+name = "hexframe"
+version = "0.1.0"
+edition = "2021"
+description = "Overlay de compras para warframe.market"
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+wfm-core = { path = "../crates/wfm-core" }
+tauri = { version = "2", features = ["tray-icon"] }
+tauri-plugin-global-shortcut = "2"
+tauri-plugin-notification = "2"
+tauri-plugin-clipboard-manager = "2"
+tauri-plugin-autostart = "2"
+tauri-plugin-single-instance = "2"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tokio = { version = "1", features = ["time", "sync"] }
+chrono = { version = "0.4", default-features = false, features = ["std", "clock"] }

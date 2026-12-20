@@ -1,0 +1,9 @@
+{"apiVersion":"synthetic","data":[
+{"id":"pc1","slug":"primed_continuity","gameRef":"/x","tags":["mod","legendary"],"maxRank":10,"tradingTax":1000000,"ducats":null,"i18n":{"en":{"name":"Primed Continuity","icon":"items/images/en/primed_continuity.png","thumb":"items/images/en/thumbs/primed_continuity.128x128.png","wikiLink":"https://wiki.warframe.com/w/Primed_Continuity"}}},
+{"id":"rps","slug":"rhino_prime_set","tags":["set","prime","warframe"],"setRoot":true,"setParts":["rps","rpb","rpn","rpc","rps2"],"quantityInSet":1,"tradingTax":0,"vaulted":true,"i18n":{"en":{"name":"Rhino Prime Set","icon":"items/images/en/rhino_prime_set.png","thumb":"items/images/en/thumbs/rhino_prime_set.128x128.png"}}},
+{"id":"rpb","slug":"rhino_prime_blueprint","tags":["prime","blueprint"],"setRoot":false,"setParts":["rps","rpb","rpn","rpc","rps2"],"quantityInSet":1,"ducats":45,"tradingTax":4000,"vaulted":true,"i18n":{"en":{"name":"Rhino Prime Blueprint"}}},
+{"id":"rpn","slug":"rhino_prime_neuroptics","tags":["prime","component"],"setRoot":false,"setParts":["rps","rpb","rpn","rpc","rps2"],"quantityInSet":1,"ducats":45,"tradingTax":4000,"vaulted":true,"i18n":{"en":{"name":"Rhino Prime Neuroptics Blueprint"}}},
+{"id":"rpc","slug":"rhino_prime_chassis","tags":["prime","component"],"setRoot":false,"setParts":["rps","rpb","rpn","rpc","rps2"],"quantityInSet":1,"ducats":15,"tradingTax":2000,"vaulted":true,"i18n":{"en":{"name":"Rhino Prime Chassis Blueprint"}}},
+{"id":"rps2","slug":"rhino_prime_systems","tags":["prime","component"],"setRoot":false,"setParts":["rps","rpb","rpn","rpc","rps2"],"quantityInSet":1,"ducats":100,"tradingTax":8000,"vaulted":true,"i18n":{"en":{"name":"Rhino Prime Systems Blueprint"}}},
+{"id":"fus","slug":"fusion_core","tags":["misc"],"tradingTax":0,"i18n":{"en":{"name":"Fusion Core"}}}
+],"error":null}

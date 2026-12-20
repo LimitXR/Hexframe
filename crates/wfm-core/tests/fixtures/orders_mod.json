@@ -1,0 +1,6 @@
+{"apiVersion":"synthetic","data":[
+{"id":"o1","type":"sell","platinum":120,"quantity":1,"rank":10,"visible":true,"user":{"id":"u1","ingameName":"Seller1","slug":"seller1","status":"ingame"}},
+{"id":"o2","type":"sell","platinum":20,"quantity":3,"rank":0,"visible":true,"user":{"id":"u2","ingameName":"Seller2","slug":"seller2","status":"online"}},
+{"id":"o3","type":"buy","platinum":15,"quantity":1,"rank":0,"visible":true,"user":{"id":"u3","ingameName":"Buyer","slug":"buyer","status":"ingame"}},
+{"id":"o4","type":"sell","platinum":18,"quantity":1,"visible":true,"user":{"id":"u4","ingameName":"Seller4","slug":"seller4","status":"offline"}}
+],"error":null}

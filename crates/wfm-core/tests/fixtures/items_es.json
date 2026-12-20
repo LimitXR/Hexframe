@@ -1,0 +1,5 @@
+{"apiVersion":"synthetic","data":[
+{"id":"pc1","slug":"primed_continuity","tags":["mod"],"maxRank":10,"tradingTax":1000000,"i18n":{"es":{"name":"Continuidad Primaria"}}},
+{"id":"rps","slug":"rhino_prime_set","tags":["set"],"setRoot":true,"setParts":["rps","rpb","rpn","rpc","rps2"],"i18n":{"es":{"name":"Set de Rhino Prime"}}},
+{"id":"fus","slug":"fusion_core","tags":["misc"],"i18n":{"es":{"name":"Núcleo de Fusión"}}}
+],"error":null}

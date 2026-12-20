@@ -1,0 +1,45 @@
+// Wrappers tipados de los comandos de Tauri.
+import { invoke } from "@tauri-apps/api/core";
+import type { Rotations, Cart, CatalogStatus, Favorite, Item, OrderRow, RankMode, SearchResult, SetComparison, Settings, StatusFilter } from "./types";
+
+export const api = {
+  catalogStatus: () => invoke<CatalogStatus>("catalog_status"),
+  retryCatalog: () => invoke<void>("retry_catalog"),
+  search: (query: string) => invoke<SearchResult[]>("search_items", { query }),
+  item: (slug: string) => invoke<Item>("get_item", { slug }),
+  orders: (slug: string, status: StatusFilter, minPrice: number | null, maxPrice: number | null) =>
+    invoke<OrderRow[]>("get_orders", { slug, status, minPrice, maxPrice }),
+  getOnlyMaxed: () => invoke<boolean>("get_only_maxed"),
+  setOnlyMaxed: (v: boolean) => invoke<void>("set_only_maxed", { v }),
+  copyWhisper: (slug: string, orderId: string) => invoke<boolean>("copy_whisper", { slug, orderId }),
+  compareSet: (slug: string) => invoke<SetComparison>("compare_set", { slug }),
+  recents: () => invoke<SearchResult[]>("recents"),
+  pushRecent: (slug: string) => invoke<void>("push_recent", { slug }),
+  favorites: () => invoke<Favorite[]>("favorites"),
+  isFavorite: (slug: string, rankMode: RankMode | null) => invoke<boolean>("is_favorite", { slug, rankMode }),
+  toggleFavorite: (slug: string, rankMode: RankMode | null) => invoke<boolean>("toggle_favorite", { slug, rankMode }),
+  setTargetPrice: (slug: string, rankMode: RankMode | null, price: number | null) =>
+    invoke<void>("set_target_price", { slug, rankMode, price }),
+  cart: () => invoke<Cart>("cart"),
+  cartCount: () => invoke<number>("cart_count"),
+  cartAdd: (slug: string, orderId: string, quantity: number) => invoke<Cart>("cart_add", { slug, orderId, quantity }),
+  cartRemove: (id: string) => invoke<Cart>("cart_remove", { id }),
+  cartSetQuantity: (id: string, quantity: number) => invoke<Cart>("cart_set_quantity", { id, quantity }),
+  cartRefresh: () => invoke<Cart>("cart_refresh"),
+  cartCopyWhisper: (id: string) => invoke<boolean>("cart_copy_whisper", { id }),
+  settings: () => invoke<Settings>("settings"),
+  saveSettings: (s: Settings) => invoke<Settings>("save_settings", { s }),
+  hide: () => invoke<void>("hide_window"),
+  minimize: () => invoke<void>("minimize_window"),
+  windowMode: () => invoke<"overlay" | "window">("window_mode"),
+  rotations: (force: boolean) => invoke<Rotations>("rotations", { force }),
+  takePendingItem: () => invoke<string | null>("take_pending_item"),
+};
+
+/** Texto legible de un error devuelto por un comando. */
+export function errorText(e: unknown): string {
+  return typeof e === "string" ? e : e instanceof Error ? e.message : "Algo falló. Prueba de nuevo.";
+}
+
+const plat = new Intl.NumberFormat("es-AR");
+export const fmt = (n: number) => plat.format(n);

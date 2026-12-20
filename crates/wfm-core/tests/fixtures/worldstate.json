@@ -1,0 +1,15 @@
+{
+ "timestamp":"2026-12-20T06:00:00.000Z",
+ "cetusCycle":{"id":"c1","expiry":"2026-12-20T06:39:55.000Z","activation":"2026-12-20T05:00:00.000Z","isDay":true,"state":"day","timeLeft":"39m 55s"},
+ "vallisCycle":{"id":"v1","expiry":"2026-12-20T06:04:51.000Z","isWarm":true,"state":"warm"},
+ "cambionCycle":{"id":"cb1","activation":"2026-12-20T05:00:00.000Z","expiry":"2026-12-20T06:39:55.000Z","state":"fass"},
+ "duviriCycle":{"id":"d1","state":"joy","expiry":"2026-12-20T07:58:58.000Z","activation":"2026-12-20T05:58:58.000Z","choices":[]},
+ "zarimanCycle":{"id":"z1","expiry":"2026-12-20T07:29:57.000Z","isCorpus":true,"state":"corpus"},
+ "voidTrader":{"id":"vt","activation":"2026-12-25T14:00:00.000Z","expiry":"2026-12-27T14:00:00.000Z","character":"Baro Ki'Teer","location":"Kronia Relay (Saturn)","inventory":[],"active":false},
+ "fissures":[
+  {"id":"f1","activation":"2026-12-20T05:00:00.000Z","expiry":"2026-12-20T07:00:00.000Z","node":"Tuvul Commons (Zariman)","missionType":"Void Cascade","enemy":"Crossfire","tier":"Omnia","tierNum":5,"isStorm":false,"isHard":false},
+  {"id":"f2","activation":"2026-12-20T05:00:00.000Z","expiry":"2026-12-20T07:30:00.000Z","node":"Tuvul Commons (Zariman)","missionType":"Void Cascade","enemy":"Crossfire","tier":"Omnia","tierNum":5,"isStorm":false,"isHard":true},
+  {"id":"f3","activation":"2026-12-20T05:00:00.000Z","expiry":"2026-12-20T07:00:00.000Z","node":"Ose (Europa)","missionType":"Interception","enemy":"Corpus","tier":"Lith","tierNum":1,"isStorm":false,"isHard":false},
+  {"id":"f4","activation":"2026-12-20T04:00:00.000Z","expiry":"2026-12-20T05:30:00.000Z","node":"Old","missionType":"Void Cascade","enemy":"Crossfire","tier":"Omnia","tierNum":5,"isStorm":false,"isHard":false}
+ ]
+}
