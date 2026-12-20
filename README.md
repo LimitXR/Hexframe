@@ -4,6 +4,15 @@ A Warframe companion app for Windows. It sits on top of the game and brings [war
 
 Open it over the game with a shortcut, find an item, and copy a ready-made whisper to paste in the in-game chat. Or check the open world cycles, Baro Ki'Teer and today's arbitration while you play.
 
+## Built with Rust, made to stay out of the way
+
+Hexframe is written in Rust with [Tauri](https://tauri.app), so it stays light while the game runs:
+
+- **Small:** the installer is about 4 MB. It uses the WebView2 runtime that already ships with Windows instead of bundling a whole browser, as Electron apps do.
+- **Fast:** search, filtering and sorting run in native Rust code, with no garbage collector pausing it.
+- **Quiet:** it waits in the tray and wakes up only when you open it, so it leaves your CPU and memory to Warframe.
+- **Safe by design:** Rust's memory safety rules out whole classes of crashes, and the code that talks to warframe.market is covered by tests.
+
 ## Features
 
 - **Overlay over the game** with `Alt+Shift+M` (you can change it). From the tray it opens as a normal window.
