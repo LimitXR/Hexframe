@@ -46,8 +46,9 @@ export async function refreshCartCount(count?: number) {
 }
 
 /** Filtros de vendedores que se mantienen mientras la app esté abierta. */
-export const orderFilters = $state<{ status: import("./types").StatusFilter; min: number | null; max: number | null }>({
-  status: "ingame",
+export const orderFilters = $state<{ status: import("./types").StatusFilter; kind: "sell" | "buy"; min: number | null; max: number | null }>({
+  status: "all",
+  kind: "sell",
   min: null,
   max: null,
 });

@@ -147,7 +147,7 @@ fn main() {
             presence::presence_auto,
             sell::my_orders,
             sell::suggest_price,
-            sell::create_sell_order,
+            sell::create_order,
             sell::update_my_order,
             sell::close_my_order,
             sell::delete_my_order,

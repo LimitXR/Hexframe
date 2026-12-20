@@ -7,8 +7,8 @@ export const api = {
   retryCatalog: () => invoke<void>("retry_catalog"),
   search: (query: string) => invoke<SearchResult[]>("search_items", { query }),
   item: (slug: string) => invoke<Item>("get_item", { slug }),
-  orders: (slug: string, status: StatusFilter, minPrice: number | null, maxPrice: number | null, force = false) =>
-    invoke<OrderRow[]>("get_orders", { slug, status, minPrice, maxPrice, force }),
+  orders: (slug: string, status: StatusFilter, minPrice: number | null, maxPrice: number | null, force = false, kind: "sell" | "buy" = "sell") =>
+    invoke<OrderRow[]>("get_orders", { slug, status, minPrice, maxPrice, force, kind }),
   getOnlyMaxed: () => invoke<boolean>("get_only_maxed"),
   setOnlyMaxed: (v: boolean) => invoke<void>("set_only_maxed", { v }),
   copyWhisper: (slug: string, orderId: string) => invoke<boolean>("copy_whisper", { slug, orderId }),
@@ -41,9 +41,9 @@ export const api = {
   setPresence: (status: PresenceStatus, keep: Keep) => invoke<Presence>("presence_set", { status, keep }),
   presenceAuto: () => invoke<Presence>("presence_auto"),
   myOrders: () => invoke<MyOrder[]>("my_orders"),
-  suggestPrice: (slug: string, rank: number | null) => invoke<number | null>("suggest_price", { slug, rank }),
-  createSellOrder: (slug: string, platinum: number, quantity: number, rank: number | null, visible: boolean) =>
-    invoke<MyOrder>("create_sell_order", { slug, platinum, quantity, rank, visible }),
+  suggestPrice: (slug: string, rank: number | null, kind: "sell" | "buy" = "sell") => invoke<number | null>("suggest_price", { slug, rank, kind }),
+  createOrder: (slug: string, kind: "sell" | "buy", platinum: number, quantity: number, rank: number | null, visible: boolean) =>
+    invoke<MyOrder>("create_order", { slug, kind, platinum, quantity, rank, visible }),
   updateMyOrder: (id: string, slug: string, changes: { platinum?: number; quantity?: number; visible?: boolean }) =>
     invoke<MyOrder>("update_my_order", { id, slug, platinum: changes.platinum ?? null, quantity: changes.quantity ?? null, visible: changes.visible ?? null }),
   closeMyOrder: (id: string, slug: string) => invoke<void>("close_my_order", { id, slug }),

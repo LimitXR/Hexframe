@@ -59,19 +59,21 @@ pub async fn my_orders(app: AppHandle, state: State<'_, AppState>) -> CmdResult<
     }
 }
 
-/// Precio sugerido: el vendedor más barato que está en el juego, del mismo rango.
+/// Precio sugerido: para vender, el vendedor más barato en el juego; para comprar, el
+/// comprador en el juego que más paga. Del mismo rango.
 #[tauri::command]
-pub async fn suggest_price(slug: String, rank: Option<u8>, state: State<'_, AppState>) -> CmdResult<Option<u32>> {
+pub async fn suggest_price(slug: String, rank: Option<u8>, kind: Option<OrderType>, state: State<'_, AppState>) -> CmdResult<Option<u32>> {
     let it = item(&state, &slug)?;
     let rank = it.max_rank.map(|_| rank.unwrap_or(0));
     let me = state.account.lock().await.me.as_ref().map(|m| m.ingame_name.clone()).unwrap_or_default();
     let orders = state.orders(&slug, false).await.map_err(|e| e.to_string())?;
-    Ok(suggested_price(&orders, rank, &me))
+    Ok(suggested_price(&orders, kind.unwrap_or(OrderType::Sell), rank, &me))
 }
 
 #[tauri::command]
-pub async fn create_sell_order(
+pub async fn create_order(
     slug: String,
+    kind: OrderType,
     platinum: u32,
     quantity: u32,
     rank: Option<u8>,
@@ -86,7 +88,7 @@ pub async fn create_sell_order(
     let t = token(&state).await?;
     let order = NewOrder {
         item_id: it.id.clone(),
-        r#type: OrderType::Sell,
+        r#type: kind,
         platinum,
         quantity,
         visible,

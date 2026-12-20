@@ -3,7 +3,8 @@
   import { accountState, showToast } from "../lib/nav.svelte";
   import type { Item, MyOrder } from "../lib/types";
 
-  let { item, onchanged }: { item: Item; onchanged: () => void } = $props();
+  let { item, kind, onchanged }: { item: Item; kind: "sell" | "buy"; onchanged: () => void } = $props();
+  const isSell = $derived(kind === "sell");
 
   let open = $state(false);
   let mine = $state<MyOrder | null>(null);
@@ -30,7 +31,7 @@
       return;
     }
     api.myOrders()
-      .then((list) => (mine = list.find((o) => o.slug === item.slug && o.type === "sell") ?? null))
+      .then((list) => (mine = list.find((o) => o.slug === item.slug && o.type === kind) ?? null))
       .catch(() => (mine = null));
   });
 
@@ -62,7 +63,7 @@
   async function loadSuggestion() {
     suggested = null;
     try {
-      suggested = await api.suggestPrice(item.slug, item.max_rank !== null ? rank : null);
+      suggested = await api.suggestPrice(item.slug, item.max_rank !== null ? rank : null, kind);
       if (!mine && platinum === null && suggested !== null) platinum = suggested;
     } catch {
       suggested = null;
@@ -88,8 +89,8 @@
         mine = await api.updateMyOrder(mine.id, item.slug, { platinum: p, quantity: q, visible });
         showToast(`Orden de ${item.name} actualizada`);
       } else {
-        mine = await api.createSellOrder(item.slug, p, q, item.max_rank !== null ? rank : null, visible);
-        showToast(`${item.name} publicado a ${p} platino`);
+        mine = await api.createOrder(item.slug, kind, p, q, item.max_rank !== null ? rank : null, visible);
+        showToast(isSell ? `${item.name} publicado a ${p} platino` : `Orden de compra de ${item.name} a ${p} platino`);
       }
       open = false;
       onchanged();
@@ -104,23 +105,29 @@
 <svelte:window onclick={onDocClick} />
 
 <div class="sellwrap" bind:this={root}>
-    <button class="btn sell" aria-expanded={open} onclick={() => (open ? (open = false) : start())}>
-      <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M4 12.6V5a1 1 0 0 1 1-1h7.6a1 1 0 0 1 .7.3l6.4 6.4a1 1 0 0 1 0 1.4l-7.6 7.6a1 1 0 0 1-1.4 0l-6.4-6.4a1 1 0 0 1-.3-.7ZM8.5 8.5h.01" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" /></svg>
-      {mine ? `Mi orden: ${mine.platinum} p` : "Vender"}
+    <button class="btn sell" aria-expanded={open} onclick={() => (open ? (open = false) : start())}
+      title={isSell ? "Publicar una orden de venta" : "Publicar una orden de compra"}>
+      {#if isSell}
+        <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M4 12.6V5a1 1 0 0 1 1-1h7.6a1 1 0 0 1 .7.3l6.4 6.4a1 1 0 0 1 0 1.4l-7.6 7.6a1 1 0 0 1-1.4 0l-6.4-6.4a1 1 0 0 1-.3-.7ZM8.5 8.5h.01" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" /></svg>
+      {:else}
+        <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M4 5h2l2.2 10h9.6L20 8H7.2M10 19.5a.5.5 0 1 0 0-1M17 19.5a.5.5 0 1 0 0-1" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" /></svg>
+      {/if}
+      {isSell ? "Vender" : "Comprar"}
+      {#if mine}<span class="has" title="Ya tenés una orden a {mine.platinum} platino">{mine.platinum} p</span>{/if}
     </button>
 {#if open}
-  <form class="panel" onsubmit={submit} aria-labelledby="sell-title">
-    <h2 id="sell-title">{mine ? "Editar mi orden" : `Vender ${item.name}`}</h2>
+  <form class="panel" onsubmit={submit} aria-labelledby="{kind}-title">
+    <h2 id="{kind}-title">{mine ? (isSell ? "Editar mi orden de venta" : "Editar mi orden de compra") : `${isSell ? "Vender" : "Comprar"} ${item.name}`}</h2>
     <div class="grid">
       <label class="field">
         Precio (platino)
         <input class="input num" type="number" min="1" inputmode="numeric" bind:value={platinum} required />
         <span class="help">
           {#if suggested !== null}
-            Más barato en el juego ahora: {suggested}
+            {isSell ? "Más barato en el juego ahora" : "Mejor comprador en el juego ahora"}: {suggested}
             {#if platinum !== suggested}<button type="button" class="link" onclick={() => (platinum = suggested)}>Usar {suggested}</button>{/if}
           {:else}
-            Nadie lo vende en el juego ahora
+            {isSell ? "Nadie lo vende en el juego ahora" : "Nadie lo compra en el juego ahora"}
           {/if}
         </span>
       </label>
@@ -139,7 +146,7 @@
     </div>
     <label class="check">
       <input type="checkbox" bind:checked={visible} />
-      <span>Visible para los compradores</span>
+      <span>{isSell ? "Visible para los compradores" : "Visible para los vendedores"}</span>
     </label>
     {#if error}<p class="err" role="alert">{error}</p>{/if}
     <div class="actions">
@@ -159,6 +166,13 @@
   .sell {
     gap: var(--s2);
     min-height: 36px;
+  }
+  .has {
+    padding: 1px 6px;
+    border-radius: 6px;
+    background: var(--line);
+    color: var(--muted);
+    font-size: var(--t-xs);
   }
   .panel {
     position: absolute;

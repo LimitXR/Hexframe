@@ -11,11 +11,12 @@ use tauri_plugin_global_shortcut::GlobalShortcutExt;
 use wfm_core::cart::{Cart, CartLine};
 use wfm_core::catalog::CatalogItem;
 use wfm_core::favorites::{Favorite, RankMode};
-use wfm_core::orders::{lowest_price, visible_sell_orders, OrderRow, OrderView, StatusFilter};
+use wfm_core::models::OrderType;
+use wfm_core::orders::{lowest_price, visible_orders, OrderRow, OrderView, StatusFilter};
 use wfm_core::search::{search, Lang};
 use wfm_core::set_compare::{compare_set as core_compare, set_family, set_parts, PartPrice, SetComparison};
 use wfm_core::store::{Settings, CART, FAVORITES, RECENTS, SETTINGS};
-use wfm_core::whisper::whisper;
+use wfm_core::whisper::{sell_whisper, whisper};
 
 pub const ASSET_BASE: &str = "https://warframe.market/static/assets/";
 const SEARCH_LIMIT: usize = 20;
@@ -188,12 +189,13 @@ pub async fn get_orders(
     min_price: Option<u32>,
     max_price: Option<u32>,
     force: Option<bool>,
+    kind: Option<OrderType>,
     state: State<'_, AppState>,
 ) -> CmdResult<Vec<OrderRow>> {
     let it = item(&state, &slug)?;
     let orders = state.orders(&slug, force.unwrap_or(false)).await.map_err(|e| e.to_string())?;
     let view = OrderView { only_maxed: state.only_maxed.load(Ordering::Relaxed), status, min_price, max_price };
-    Ok(visible_sell_orders(&orders, it.max_rank, &view))
+    Ok(visible_orders(&orders, kind.unwrap_or(OrderType::Sell), it.max_rank, &view))
 }
 
 #[tauri::command]
@@ -212,7 +214,12 @@ pub async fn copy_whisper(slug: String, order_id: String, app: AppHandle, state:
     let orders = state.orders(&slug, false).await.map_err(|e| e.to_string())?;
     let o = orders.iter().find(|o| o.id == order_id).ok_or("Esa orden ya no está disponible")?;
     let rank = it.max_rank.map(|_| o.rank.unwrap_or(0));
-    copy_and_hide(&app, whisper(&o.user.ingame_name, &it.name_en, o.platinum, rank))
+    // A un comprador se le escribe para venderle; a un vendedor, para comprarle.
+    let text = match o.r#type {
+        OrderType::Buy => sell_whisper(&o.user.ingame_name, &it.name_en, o.platinum, rank),
+        OrderType::Sell => whisper(&o.user.ingame_name, &it.name_en, o.platinum, rank),
+    };
+    copy_and_hide(&app, text)
 }
 
 #[tauri::command]

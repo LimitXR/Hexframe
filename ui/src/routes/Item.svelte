@@ -8,7 +8,7 @@
   import SetComparePanel from "../components/SetComparePanel.svelte";
   import ErrorBanner from "../components/ErrorBanner.svelte";
   import StatusFilterBar from "../components/StatusFilterBar.svelte";
-  import SellPanel from "../components/SellPanel.svelte";
+  import OrderPanel from "../components/OrderPanel.svelte";
 
   let { slug }: { slug: string } = $props();
 
@@ -37,7 +37,7 @@
     orders = null;
     error = null;
     try {
-      const rows = await api.orders(slug, orderFilters.status, minPrice, maxPrice, force);
+      const rows = await api.orders(slug, orderFilters.status, minPrice, maxPrice, force, orderFilters.kind);
       if (mine === seq) orders = rows;
     } catch (e) {
       if (mine !== seq) return;
@@ -68,9 +68,15 @@
     loadOrders();
   }
 
+  function setKind(k: "sell" | "buy") {
+    if (orderFilters.kind === k) return;
+    orderFilters.kind = k;
+    loadOrders();
+  }
+
   async function refresh() {
     await loadOrders(true);
-    if (orders && !error) showToast("Vendedores actualizados");
+    if (orders && !error) showToast(orderFilters.kind === "sell" ? "Vendedores actualizados" : "Compradores actualizados");
   }
 
   function setStatus(v: StatusFilter) {
@@ -119,13 +125,12 @@
     }
   }
 
-  const emptyText = $derived(
-    orderFilters.status === "ingame"
-      ? "Nadie en el juego vende este artículo con estos filtros"
-      : orderFilters.status === "online"
-        ? "Nadie en la página vende este artículo con estos filtros"
-        : "Nadie vende este artículo con estos filtros",
-  );
+  const emptyText = $derived.by(() => {
+    const who = orderFilters.kind === "sell" ? "vende" : "compra";
+    if (orderFilters.status === "ingame") return `Nadie en el juego ${who} este artículo con estos filtros`;
+    if (orderFilters.status === "online") return `Nadie conectado ${who} este artículo con estos filtros`;
+    return `Nadie ${who} este artículo con estos filtros`;
+  });
 </script>
 
 {#if error && !item}
@@ -193,11 +198,22 @@
 
     <section class="orders" aria-labelledby="orders-title">
       <div class="head">
-        <h2 id="orders-title">Vendedores{#if item.is_ranked && onlyMaxed} <span class="sub">rango {item.max_rank}</span>{/if}</h2>
+        <h2 id="orders-title">{orderFilters.kind === "sell" ? "Vendedores" : "Compradores"}{#if item.is_ranked && onlyMaxed} <span class="sub">rango {item.max_rank}</span>{/if}</h2>
         {#if orders}<span class="count">{orders.length} {orders.length === 1 ? "orden" : "órdenes"}</span>{/if}
       </div>
 
       <div class="filters" bind:offsetHeight={filtersH}>
+        <div class="group">
+          <span class="label">Tipo de pedido</span>
+          <div class="kind" role="radiogroup" aria-label="Tipo de pedido">
+            <button role="radio" class="k sell" aria-checked={orderFilters.kind === "sell"} onclick={() => setKind("sell")}>
+              <span class="kd" aria-hidden="true"></span>Vendedores
+            </button>
+            <button role="radio" class="k buy" aria-checked={orderFilters.kind === "buy"} onclick={() => setKind("buy")}>
+              <span class="kd" aria-hidden="true"></span>Compradores
+            </button>
+          </div>
+        </div>
         <div class="group">
           <span class="label">Estado</span>
           <StatusFilterBar value={orderFilters.status} onchange={setStatus} />
@@ -219,11 +235,12 @@
           {#if item.is_ranked}
             <button class="btn tool" aria-pressed={onlyMaxed} onclick={toggleMaxed}>Solo maxeados</button>
           {/if}
-          <button class="btn tool" onclick={refresh} disabled={orders === null} title="Volver a pedir los vendedores a warframe.market">
+          <OrderPanel {item} kind="buy" onchanged={() => loadOrders(true)} />
+          <OrderPanel {item} kind="sell" onchanged={() => loadOrders(true)} />
+          <button class="btn tool" onclick={refresh} disabled={orders === null} title="Volver a pedir las órdenes a warframe.market">
             <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 5v6h-6" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" /></svg>
             Actualizar
           </button>
-          <SellPanel {item} onchanged={() => loadOrders(true)} />
         </div>
       </div>
 
@@ -234,13 +251,13 @@
       {:else if !orders.length}
         <div class="empty">
           <p class="t">{emptyText}</p>
-          {#if orderFilters.status !== "all"}<button class="btn" onclick={() => setStatus("all")}>Ver todos los vendedores</button>{/if}
+          {#if orderFilters.status !== "all"}<button class="btn" onclick={() => setStatus("all")}>Ver todos</button>{/if}
         </div>
       {:else}
         <table style:--sticky-top="{filtersH}px">
           <thead>
             <tr>
-              <th scope="col" colspan="2">Vendedor</th>
+              <th scope="col" colspan="2">{orderFilters.kind === "sell" ? "Vendedor" : "Comprador"}</th>
               <th scope="col" class="r">Reputación</th>
               <th scope="col" class="r">Precio</th>
               <th scope="col" class="r">Cantidad</th>
@@ -266,15 +283,24 @@
                 <td class="r num">{o.quantity}</td>
                 {#if item.is_ranked}<td class="r num rank">{o.rank ?? 0} de {item.max_rank ?? 0}</td>{/if}
                 <td class="actions">
-                  <button
-                    class="btn primary"
-                    disabled={busy === o.order_id}
-                    onclick={() => buy(o)}
-                    title="Copia el mensaje para {o.seller} y oculta la ventana: pégalo en el chat del juego"
-                  >Comprar</button>
-                  <button class="btn icon" onclick={() => addToCart(o)} aria-label="Agregar al carrito" title="Agregar al carrito">
-                    <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M4 5h2l2.2 10h9.6L20 8H7.2M12 9.5v4M10 11.5h4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></svg>
-                  </button>
+                  {#if orderFilters.kind === "sell"}
+                    <button
+                      class="btn primary"
+                      disabled={busy === o.order_id}
+                      onclick={() => buy(o)}
+                      title="Copia el mensaje para {o.seller} y oculta la ventana: pégalo en el chat del juego"
+                    >Comprar</button>
+                    <button class="btn icon" onclick={() => addToCart(o)} aria-label="Agregar al carrito" title="Agregar al carrito">
+                      <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M4 5h2l2.2 10h9.6L20 8H7.2M12 9.5v4M10 11.5h4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></svg>
+                    </button>
+                  {:else}
+                    <button
+                      class="btn primary"
+                      disabled={busy === o.order_id}
+                      onclick={() => buy(o)}
+                      title="Copia el mensaje para venderle a {o.seller} y oculta la ventana: pégalo en el chat del juego"
+                    >Vender</button>
+                  {/if}
                 </td>
               </tr>
             {/each}
@@ -452,6 +478,50 @@
   .range .input {
     width: 88px;
     min-height: 36px;
+  }
+  .kind {
+    display: inline-flex;
+    padding: 3px;
+    gap: 2px;
+    border: 1px solid var(--line-strong);
+    border-radius: var(--r-md);
+    background: var(--void-solid);
+  }
+  .k {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--s2);
+    height: 30px;
+    padding: 0 var(--s3);
+    border: 1px solid transparent;
+    border-radius: 6px;
+    background: none;
+    color: var(--muted);
+    font: inherit;
+    font-size: var(--t-sm);
+    cursor: pointer;
+  }
+  .k:hover {
+    color: var(--text);
+  }
+  .kd {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    border: 1.5px solid currentColor;
+  }
+  .k.sell[aria-checked="true"] {
+    color: var(--text);
+    background: rgb(214 96 170 / 0.22);
+    border-color: rgb(214 96 170 / 0.7);
+  }
+  .k.buy[aria-checked="true"] {
+    color: var(--text);
+    background: rgb(63 208 182 / 0.18);
+    border-color: rgb(63 208 182 / 0.65);
+  }
+  .k[aria-checked="true"] .kd {
+    background: currentColor;
   }
   .tools {
     display: flex;
