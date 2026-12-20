@@ -539,8 +539,10 @@ pub async fn rotations(force: bool, state: State<'_, AppState>) -> CmdResult<Rot
             Err(e) => w.error = Some(format!("{}: {e}", wfm_core::i18n::tr("No pude actualizar las rotaciones", "Couldn't update the rotations"))),
         }
         // Las fisuras salen del estado oficial: warframestat a veces queda horas atrasado.
-        if let Some(f) = world::fetch_official_fissures(&http).await {
-            w.raw.get_or_insert_with(world::RawWorld::default).fissures = f;
+        if let Some((f, cetus_end)) = world::fetch_official(&http).await {
+            let raw = w.raw.get_or_insert_with(world::RawWorld::default);
+            raw.fissures = f;
+            raw.cetus_bounty_end = cetus_end;
         }
         w.fetched = Some(std::time::Instant::now());
     }

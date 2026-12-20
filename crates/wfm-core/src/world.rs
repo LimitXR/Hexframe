@@ -13,7 +13,7 @@ pub const SOLNODES_URL: &str = "https://raw.githubusercontent.com/WFCD/warframe-
 /// Próximos arbitrajes que se muestran después del actual.
 const NEXT_ARBYS: usize = 3;
 
-#[derive(Debug, Default, Deserialize)]
+#[derive(Debug, Clone, Default, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct RawCycle {
     pub expiry: Option<DateTime<Utc>>,
@@ -60,6 +60,9 @@ pub struct RawWorld {
     pub void_trader: Option<RawTrader>,
     #[serde(default)]
     pub fissures: Vec<RawFissure>,
+    /// Fin de las misiones de Cetus en el estado oficial: de ahí salen Cetus, Cambion y Zariman.
+    #[serde(skip)]
+    pub cetus_bounty_end: Option<DateTime<Utc>>,
 }
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq)]
@@ -276,10 +279,12 @@ pub fn build(world: &RawWorld, arbys: &[(i64, String)], nodes: &SolNodes, now: D
         ("duviri", "Duviri", &world.duviri_cycle),
         ("zariman", "Zariman Ten Zero", &world.zariman_cycle),
     ];
+    // Los ciclos se calculan acá (horarios fijos y el estado oficial); warframestat es solo respaldo.
+    let local = local_cycles(world.cetus_bounty_end, now);
     let cycles = places
         .iter()
         .filter_map(|(key, place, c)| {
-            let c = c.as_ref()?;
+            let c = local.iter().find(|(k, _)| k == key).map(|(_, c)| c).or(c.as_ref())?;
             Some(CycleView { key: key.to_string(), place: place.to_string(), state: state_name(&c.state, lang), expiry: ms(c.expiry)? })
         })
         .collect();
@@ -410,12 +415,70 @@ pub fn parse_official_fissures(json: &str) -> Option<Vec<RawFissure>> {
     )
 }
 
-pub async fn fetch_official_fissures(http: &reqwest::Client) -> Option<Vec<RawFissure>> {
+/// Fin de las misiones de Cetus (`SyndicateMissions`, `CetusSyndicate`) del estado oficial.
+pub fn parse_cetus_bounty_end(json: &str) -> Option<DateTime<Utc>> {
+    let v: serde_json::Value = serde_json::from_str(json).ok()?;
+    let m = v.get("SyndicateMissions")?.as_array()?.iter().find(|m| m.get("Tag").and_then(|t| t.as_str()) == Some("CetusSyndicate"))?;
+    let d = &m["Expiry"]["$date"]["$numberLong"];
+    let ms = d.as_str().and_then(|s| s.parse::<i64>().ok()).or_else(|| d.as_i64())?;
+    DateTime::<Utc>::from_timestamp_millis(ms)
+}
+
+/// Estado oficial: fisuras y fin de las misiones de Cetus. `None` si no se pudo leer.
+pub async fn fetch_official(http: &reqwest::Client) -> Option<(Vec<RawFissure>, Option<DateTime<Utc>>)> {
     let r = http.get(OFFICIAL_WORLDSTATE_URL).send().await.ok()?;
     if !r.status().is_success() {
         return None;
     }
-    parse_official_fissures(&r.text().await.ok()?)
+    let text = r.text().await.ok()?;
+    Some((parse_official_fissures(&text)?, parse_cetus_bounty_end(&text)))
+}
+
+fn round_to_minute(ms: i64) -> i64 {
+    ((ms as f64 / 60_000.0).round() as i64) * 60_000
+}
+
+fn cycle(state: &str, expiry_ms: i64) -> RawCycle {
+    RawCycle { expiry: DateTime::<Utc>::from_timestamp_millis(expiry_ms), state: state.to_string() }
+}
+
+/// Ciclos de los mundos abiertos calculados en la app, con las mismas reglas que
+/// warframe-worldstate-parser (WFCD). Orb Vallis y Duviri siguen un horario fijo;
+/// Cetus, Cambion y Zariman necesitan el fin de las misiones de Cetus.
+pub fn local_cycles(cetus_bounty_end: Option<DateTime<Utc>>, now: DateTime<Utc>) -> Vec<(&'static str, RawCycle)> {
+    let now_ms = now.timestamp_millis();
+    let mut out = Vec::new();
+
+    // Orb Vallis: 1600 s por vuelta, los primeros 400 s cálido.
+    const VALLIS_START: i64 = 1_770_234_408_000; // 2026-02-04T19:46:48Z
+    let since = (now_ms - VALLIS_START).rem_euclid(1_600_000);
+    let (state, expiry) = if since < 400_000 { ("warm", now_ms - since + 400_000) } else { ("cold", now_ms - since + 1_600_000) };
+    out.push(("vallis", cycle(state, expiry)));
+
+    // Duviri: 5 ánimos de 2 h cada uno.
+    const MOODS: [&str; 5] = ["sorrow", "fear", "joy", "anger", "envy"];
+    let secs = now_ms.div_euclid(1000) - 52;
+    let delta = secs.rem_euclid(36_000);
+    let expiry = (now_ms + (7_200 - delta % 7_200) * 1000).div_euclid(60_000) * 60_000;
+    out.push(("duviri", cycle(MOODS[(delta / 7_200) as usize], expiry)));
+
+    if let Some(end) = cetus_bounty_end {
+        // Cetus: la noche son los últimos 50 min antes del fin de las misiones.
+        let end_ms = end.timestamp_millis().div_euclid(60_000) * 60_000;
+        let left_s = ((end_ms - now_ms) as f64 / 1000.0).round() as i64;
+        let day = left_s > 3_000;
+        let left_ms = if day { left_s - 3_000 } else { left_s } * 1000;
+        let expiry = round_to_minute(now_ms + left_ms);
+        out.push(("cetus", cycle(if day { "day" } else { "night" }, expiry)));
+        out.push(("cambion", cycle(if day { "fass" } else { "vome" }, expiry)));
+
+        // Zariman: Corpus y Grineer se alternan cada 2,5 h.
+        let clone = end.timestamp_millis() - 5_000;
+        let elapsed = (clone - 1_655_182_800_000).rem_euclid(18_000_000);
+        let corpus = 18_000_000 - elapsed > 9_000_000;
+        out.push(("zariman", cycle(if corpus { "corpus" } else { "grineer" }, round_to_minute(clone))));
+    }
+    out
 }
 
 /// Descarga todo lo necesario. Si una fuente falla, esa parte queda vacía.
