@@ -1,6 +1,8 @@
 # Hexframe
 
-A Windows app for trading on [warframe.market](https://warframe.market) without leaving Warframe. Open it over the game with a shortcut, find an item, and copy a ready-made whisper to paste in the in-game chat.
+A Warframe companion app for Windows. It sits on top of the game and brings [warframe.market](https://warframe.market) trading, world rotations and your trade status together in one place, so you don't have to alt-tab to a browser.
+
+Open it over the game with a shortcut, find an item, and copy a ready-made whisper to paste in the in-game chat. Or check the open world cycles, Baro Ki'Teer and today's arbitration while you play.
 
 ## Features
 
