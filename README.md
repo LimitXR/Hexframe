@@ -18,7 +18,7 @@ Open it over the game with a shortcut, find an item, and copy a ready-made whisp
 
 ## Install
 
-1. Download `Hexframe_1.0.0_x64-setup.exe` from [Releases](../../releases) and run it. The installer isn't signed, so Windows SmartScreen may warn you: click "More info", then "Run anyway".
+1. Download `the `Hexframe_..._x64-setup.exe` installer` from [Releases](../../releases) and run it. The installer isn't signed, so Windows SmartScreen may warn you: click "More info", then "Run anyway".
 2. Set Warframe to **borderless window**. Windows can't draw over exclusive fullscreen.
 
 ## Privacy
@@ -58,6 +58,10 @@ npm run build
 ```
 
 The installer is written to `target/release/bundle/nsis/`.
+
+## Code signing
+
+See the [code signing policy](CODE_SIGNING_POLICY.md).
 
 ## License
 
