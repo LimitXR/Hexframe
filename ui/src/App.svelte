@@ -12,6 +12,7 @@
   import SettingsView from "./routes/Settings.svelte";
   import RotationsView from "./routes/Rotations.svelte";
   import MyOrdersView from "./routes/MyOrders.svelte";
+  import StatusMenu from "./components/StatusMenu.svelte";
   import Toast from "./components/Toast.svelte";
   import ErrorBanner from "./components/ErrorBanner.svelte";
 
@@ -144,6 +145,7 @@
       />
     </label>
     <div class="right" data-tauri-drag-region>
+      <StatusMenu />
       <button class="tab" aria-current={activeTab === "orders" ? "page" : undefined} onclick={openOrders}>
         <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d={ordersIcon} fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" /></svg>
         <span class="label">Mis órdenes</span>
@@ -238,7 +240,7 @@
   }
   .bar {
     display: grid;
-    grid-template-columns: 1fr minmax(280px, 480px) 1fr;
+    grid-template-columns: 1fr minmax(260px, 420px) 1fr;
     align-items: center;
     gap: var(--s4);
     padding: var(--s3) var(--s3) var(--s3) var(--s5);
@@ -305,6 +307,9 @@
   }
   .tab svg {
     flex: none;
+  }
+  .tab .label {
+    white-space: nowrap;
   }
   .tab:hover {
     color: var(--text);

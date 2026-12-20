@@ -32,12 +32,12 @@
 
   const rankMode = $derived<RankMode | null>(item?.is_ranked ? (onlyMaxed ? "Max" : "Lowest") : null);
 
-  async function loadOrders() {
+  async function loadOrders(force = false) {
     const mine = ++seq;
     orders = null;
     error = null;
     try {
-      const rows = await api.orders(slug, orderFilters.status, minPrice, maxPrice);
+      const rows = await api.orders(slug, orderFilters.status, minPrice, maxPrice, force);
       if (mine === seq) orders = rows;
     } catch (e) {
       if (mine !== seq) return;
@@ -66,6 +66,11 @@
     onlyMaxed = !onlyMaxed;
     await api.setOnlyMaxed(onlyMaxed);
     loadOrders();
+  }
+
+  async function refresh() {
+    await loadOrders(true);
+    if (orders && !error) showToast("Vendedores actualizados");
   }
 
   function setStatus(v: StatusFilter) {
@@ -159,7 +164,6 @@
         {#if item.max_rank !== null}<div><dt>Rango máximo</dt><dd class="num">{item.max_rank}</dd></div>{/if}
         {#if item.vaulted}<div><dt>Estado</dt><dd class="vault">En la Bóveda</dd></div>{/if}
       </dl>
-      <SellPanel {item} onchanged={loadOrders} />
       {#if ranks.length}
         <section class="effect" aria-labelledby="effect-title">
           <div class="effect-head">
@@ -211,9 +215,16 @@
             <span class="muted">platino</span>
           </div>
         </div>
-        {#if item.is_ranked}
-          <button class="btn maxed" aria-pressed={onlyMaxed} onclick={toggleMaxed}>Solo maxeados</button>
-        {/if}
+        <div class="tools">
+          {#if item.is_ranked}
+            <button class="btn tool" aria-pressed={onlyMaxed} onclick={toggleMaxed}>Solo maxeados</button>
+          {/if}
+          <button class="btn tool" onclick={refresh} disabled={orders === null} title="Volver a pedir los vendedores a warframe.market">
+            <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 5v6h-6" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" /></svg>
+            Actualizar
+          </button>
+          <SellPanel {item} onchanged={() => loadOrders(true)} />
+        </div>
       </div>
 
       {#if error}
@@ -442,9 +453,15 @@
     width: 88px;
     min-height: 36px;
   }
-  .maxed {
-    min-height: 36px;
+  .tools {
+    display: flex;
+    align-items: center;
+    gap: var(--s2);
     margin-left: auto;
+  }
+  .tool {
+    min-height: 36px;
+    gap: var(--s2);
   }
   table {
     width: 100%;

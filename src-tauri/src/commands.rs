@@ -187,10 +187,11 @@ pub async fn get_orders(
     status: StatusFilter,
     min_price: Option<u32>,
     max_price: Option<u32>,
+    force: Option<bool>,
     state: State<'_, AppState>,
 ) -> CmdResult<Vec<OrderRow>> {
     let it = item(&state, &slug)?;
-    let orders = state.orders(&slug, false).await.map_err(|e| e.to_string())?;
+    let orders = state.orders(&slug, force.unwrap_or(false)).await.map_err(|e| e.to_string())?;
     let view = OrderView { only_maxed: state.only_maxed.load(Ordering::Relaxed), status, min_price, max_price };
     Ok(visible_sell_orders(&orders, it.max_rank, &view))
 }
@@ -384,7 +385,12 @@ pub fn apply_hotkey(app: &AppHandle, state: &AppState, old: &str, new: &str) -> 
 
 #[tauri::command]
 pub fn save_settings(mut s: Settings, app: AppHandle, state: State<'_, AppState>) -> CmdResult<SettingsDto> {
-    let old = state.settings.lock().unwrap().hotkey.clone();
+    let (old, status_saved) = {
+        let cur = state.settings.lock().unwrap();
+        (cur.hotkey.clone(), cur.status_saved.clone())
+    };
+    // El estado guardado lo maneja el selector de estado, no esta pantalla.
+    s.status_saved = status_saved;
     s.hotkey = apply_hotkey(&app, &state, &old, &s.hotkey);
     let al = app.autolaunch();
     let _ = if s.autostart { al.enable() } else { al.disable() };

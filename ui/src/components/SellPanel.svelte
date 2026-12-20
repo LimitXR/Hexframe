@@ -1,6 +1,6 @@
 <script lang="ts">
   import { api, errorText } from "../lib/api";
-  import { accountState, go, showToast } from "../lib/nav.svelte";
+  import { accountState, showToast } from "../lib/nav.svelte";
   import type { Item, MyOrder } from "../lib/types";
 
   let { item, onchanged }: { item: Item; onchanged: () => void } = $props();
@@ -14,6 +14,12 @@
   let suggested = $state<number | null>(null);
   let saving = $state(false);
   let error = $state<string | null>(null);
+
+  let root = $state<HTMLDivElement | null>(null);
+
+  function onDocClick(e: MouseEvent) {
+    if (open && root && !root.contains(e.target as Node)) open = false;
+  }
 
   const loggedIn = $derived(accountState.account?.logged_in ?? false);
 
@@ -95,15 +101,14 @@
   }
 </script>
 
-{#if !open}
-  <div class="row">
-    <button class="btn sell" onclick={start}>
+<svelte:window onclick={onDocClick} />
+
+<div class="sellwrap" bind:this={root}>
+    <button class="btn sell" aria-expanded={open} onclick={() => (open ? (open = false) : start())}>
       <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M4 12.6V5a1 1 0 0 1 1-1h7.6a1 1 0 0 1 .7.3l6.4 6.4a1 1 0 0 1 0 1.4l-7.6 7.6a1 1 0 0 1-1.4 0l-6.4-6.4a1 1 0 0 1-.3-.7ZM8.5 8.5h.01" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" /></svg>
-      {mine ? `Editar mi orden (${mine.platinum} platino)` : "Vender"}
+      {mine ? `Mi orden: ${mine.platinum} p` : "Vender"}
     </button>
-    {#if mine}<button class="btn ghost" onclick={() => go({ name: "orders" })}>Mis órdenes</button>{/if}
-  </div>
-{:else}
+{#if open}
   <form class="panel" onsubmit={submit} aria-labelledby="sell-title">
     <h2 id="sell-title">{mine ? "Editar mi orden" : `Vender ${item.name}`}</h2>
     <div class="grid">
@@ -145,17 +150,23 @@
     </div>
   </form>
 {/if}
+</div>
 
 <style>
-  .row {
-    display: flex;
-    gap: var(--s2);
-    flex-wrap: wrap;
+  .sellwrap {
+    position: relative;
   }
   .sell {
     gap: var(--s2);
+    min-height: 36px;
   }
   .panel {
+    position: absolute;
+    top: calc(100% + 8px);
+    right: 0;
+    z-index: 20;
+    width: 340px;
+    box-shadow: 0 12px 32px rgb(0 0 0 / 0.45);
     display: grid;
     gap: var(--s3);
     padding: var(--s4);

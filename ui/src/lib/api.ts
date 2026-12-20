@@ -1,14 +1,14 @@
 // Wrappers tipados de los comandos de Tauri.
 import { invoke } from "@tauri-apps/api/core";
-import type { Account, MyOrder, Rotations, Cart, CatalogStatus, Favorite, Item, OrderRow, RankMode, SearchResult, SetComparison, Settings, StatusFilter } from "./types";
+import type { Account, MyOrder, Presence, Keep, PresenceStatus, Rotations, Cart, CatalogStatus, Favorite, Item, OrderRow, RankMode, SearchResult, SetComparison, Settings, StatusFilter } from "./types";
 
 export const api = {
   catalogStatus: () => invoke<CatalogStatus>("catalog_status"),
   retryCatalog: () => invoke<void>("retry_catalog"),
   search: (query: string) => invoke<SearchResult[]>("search_items", { query }),
   item: (slug: string) => invoke<Item>("get_item", { slug }),
-  orders: (slug: string, status: StatusFilter, minPrice: number | null, maxPrice: number | null) =>
-    invoke<OrderRow[]>("get_orders", { slug, status, minPrice, maxPrice }),
+  orders: (slug: string, status: StatusFilter, minPrice: number | null, maxPrice: number | null, force = false) =>
+    invoke<OrderRow[]>("get_orders", { slug, status, minPrice, maxPrice, force }),
   getOnlyMaxed: () => invoke<boolean>("get_only_maxed"),
   setOnlyMaxed: (v: boolean) => invoke<void>("set_only_maxed", { v }),
   copyWhisper: (slug: string, orderId: string) => invoke<boolean>("copy_whisper", { slug, orderId }),
@@ -37,6 +37,9 @@ export const api = {
   account: () => invoke<Account>("account_status"),
   loginStart: () => invoke<void>("login_start"),
   logout: () => invoke<Account>("logout"),
+  presence: () => invoke<Presence>("presence_get"),
+  setPresence: (status: PresenceStatus, keep: Keep) => invoke<Presence>("presence_set", { status, keep }),
+  presenceAuto: () => invoke<Presence>("presence_auto"),
   myOrders: () => invoke<MyOrder[]>("my_orders"),
   suggestPrice: (slug: string, rank: number | null) => invoke<number | null>("suggest_price", { slug, rank }),
   createSellOrder: (slug: string, platinum: number, quantity: number, rank: number | null, visible: boolean) =>

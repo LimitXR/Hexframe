@@ -16,11 +16,15 @@ pub struct Settings {
     pub alert_interval_min: u32,
     pub autostart: bool,
     pub first_run_done: bool,
+    /// Estado elegido a mano con "mantener por" (sobrevive a reinicios hasta vencer).
+    pub status_saved: Option<crate::presence::SavedStatus>,
+    /// Identificador de este equipo para la conexión en vivo de warframe.market.
+    pub device_id: String,
 }
 
 impl Default for Settings {
     fn default() -> Self {
-        Settings { hotkey: "Alt+Shift+M".into(), alert_interval_min: 5, autostart: true, first_run_done: false }
+        Settings { hotkey: "Alt+Shift+M".into(), alert_interval_min: 5, autostart: true, first_run_done: false, status_saved: None, device_id: String::new() }
     }
 }
 

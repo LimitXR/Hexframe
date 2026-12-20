@@ -157,3 +157,15 @@ export interface MyOrder {
   thumb_url: string | null;
   max_rank: number | null;
 }
+
+export type PresenceStatus = "online" | "ingame" | "invisible";
+export type Keep = { kind: "Session" } | { kind: "Minutes"; minutes: number } | { kind: "Forever" };
+export interface Presence {
+  logged_in: boolean;
+  status: PresenceStatus;
+  manual: boolean;
+  keep_until: number | null;
+  keep_forever: boolean;
+  game_running: boolean;
+  connected: boolean;
+}

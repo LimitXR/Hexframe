@@ -119,6 +119,7 @@ pub async fn logout(app: AppHandle, state: State<'_, AppState>) -> Result<Accoun
     delete_token();
     *state.account.lock().await = AccountState { loaded: true, ..Default::default() };
     let _ = app.emit("account-changed", ());
+    crate::presence::poke(&app);
     Ok(dto(&*state.account.lock().await))
 }
 
@@ -190,6 +191,7 @@ async fn watch_login(app: AppHandle) {
                     diag.results.push("candidato aceptado por /me".into());
                     diag.write(&app, &format!("sesión iniciada como {}", me.ingame_name));
                     let _ = app.emit("account-changed", ());
+                    crate::presence::poke(&app);
                     if let Some(w) = app.get_webview_window(LOGIN_LABEL) {
                         let _ = w.close();
                     }

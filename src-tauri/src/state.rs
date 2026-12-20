@@ -47,6 +47,9 @@ pub struct AppState {
     pub world: tokio::sync::Mutex<WorldCache>,
     /// Sesión de warframe.market (token en el almacén de Windows).
     pub account: tokio::sync::Mutex<crate::account::AccountState>,
+    /// Estado en warframe.market (automático o elegido a mano).
+    pub presence: Mutex<crate::presence::PresenceState>,
+    pub presence_wake: tokio::sync::Notify,
 }
 
 /// Cada cuánto se vuelve a pedir el estado del mundo.
@@ -64,11 +67,19 @@ pub struct WorldCache {
 
 impl AppState {
     pub fn new(api: ApiClient, store: Store) -> Self {
+        let mut settings: Settings = store.load(SETTINGS);
+        if settings.device_id.is_empty() {
+            settings.device_id = format!("hexframe-{}", uuid::Uuid::new_v4());
+            let _ = store.save(SETTINGS, &settings);
+        }
+        let presence = crate::presence::PresenceState::new(settings.status_saved.clone());
         AppState {
+            presence: Mutex::new(presence),
+            presence_wake: tokio::sync::Notify::new(),
             recents: Mutex::new(store.load(RECENTS)),
             favorites: Mutex::new(store.load(FAVORITES)),
             cart: Mutex::new(store.load(CART)),
-            settings: Mutex::new(store.load(SETTINGS)),
+            settings: Mutex::new(settings),
             api,
             store,
             catalog: RwLock::new(None),

@@ -5,6 +5,7 @@ mod account;
 mod alerts_task;
 mod commands;
 mod overlay;
+mod presence;
 mod sell;
 mod state;
 
@@ -104,6 +105,7 @@ fn main() {
                 let idx = wfm_core::images::load_image_index(&store).await;
                 *h.state::<AppState>().images.write().unwrap() = idx;
             });
+            presence::spawn(handle.clone());
             alerts_task::spawn(handle);
             Ok(())
         })
@@ -140,6 +142,9 @@ fn main() {
             account::account_status,
             account::login_start,
             account::logout,
+            presence::presence_get,
+            presence::presence_set,
+            presence::presence_auto,
             sell::my_orders,
             sell::suggest_price,
             sell::create_sell_order,
