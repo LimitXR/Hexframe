@@ -4,6 +4,7 @@
   import { showToast } from "../lib/nav.svelte";
   import { hotkeyFromEvent } from "../lib/hotkey";
   import { listen } from "@tauri-apps/api/event";
+  import { getVersion } from "@tauri-apps/api/app";
   import type { Account, Settings } from "../lib/types";
   import { tr, i18n, type UiLang } from "../lib/i18n.svelte";
   import { loadRotations } from "../lib/rotations.svelte";
@@ -16,9 +17,11 @@
   let account = $state<Account | null>(null);
   let waitingLogin = $state(false);
   let accountError = $state<string | null>(null);
+  let version = $state("");
 
   onMount(() => {
     api.settings().then((v) => (s = v));
+    getVersion().then((v) => (version = v)).catch(() => {});
     refreshAccount();
     const un = [
       listen("account-changed", () => {
@@ -160,6 +163,28 @@
       <div><button class="btn primary" type="submit">{tr("Guardar configuración", "Save settings")}</button></div>
     </form>
   {/if}
+  <div class="about" aria-labelledby="about-title">
+    <h2 id="about-title">{tr("Acerca de", "About")}</h2>
+    <p>Hexframe {version}</p>
+    <p class="help">
+      {tr(
+        "Proyecto de fans, gratuito y sin fines de lucro. No está afiliado a Digital Extremes ni a warframe.market. Warframe es una marca de Digital Extremes Ltd.",
+        "Free, non-commercial fan project. Not affiliated with Digital Extremes or warframe.market. Warframe is a trademark of Digital Extremes Ltd.",
+      )}
+    </p>
+    <p class="help">
+      {tr(
+        "Hecho por LimitXR con ayuda de IA: gran parte del código lo escribió Claude (Anthropic).",
+        "Made by LimitXR with AI assistance: much of the code was written by Claude (Anthropic).",
+      )}
+    </p>
+    <p class="help">
+      {tr(
+        "Datos e imágenes: warframe.market, WFCD (warframe-items, warframestat.us), browse.wf y la WARFRAME Wiki.",
+        "Data and images: warframe.market, WFCD (warframe-items, warframestat.us), browse.wf and the WARFRAME Wiki.",
+      )}
+    </p>
+  </div>
 </section>
 
 <style>
@@ -230,6 +255,20 @@
   .seg button:focus-visible {
     outline: 2px solid var(--gold);
     outline-offset: 1px;
+  }
+  .about {
+    display: grid;
+    gap: var(--s2);
+    margin-top: var(--s6);
+    padding-top: var(--s5);
+    border-top: 1px solid var(--line);
+  }
+  .about p {
+    margin: 0;
+  }
+  .about .help {
+    font-size: var(--t-sm);
+    max-width: 60ch;
   }
   .field + form {
     margin-top: var(--s5);

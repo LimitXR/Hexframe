@@ -23,4 +23,40 @@ A Windows app for trading on [warframe.market](https://warframe.market) without 
 
 Hexframe never touches the game: it only reads the list of running programs to see whether Warframe is open. You sign in on the official warframe.market page, so Hexframe never sees your password. Your session is stored in Windows Credential Manager on your PC. Every trade action is manual.
 
-Data from warframe.market, warframestat.us, browse.wf and WFCD.
+## Disclaimer
+
+Hexframe is a free, non-commercial fan project. It is not affiliated with, endorsed by or sponsored by Digital Extremes Ltd. or warframe.market. Warframe and the Warframe logo are trademarks of Digital Extremes Ltd. All game names, images and data belong to their respective owners.
+
+Hexframe does not modify, inject into or automate the game. It does not trade for you: every order, whisper and status change is something you do yourself. It uses the public warframe.market API within its rate limits. Use it at your own risk and follow the [Warframe Terms of Use](https://www.warframe.com/terms) and the warframe.market rules.
+
+Hexframe was built with AI assistance: LimitXR designed and tested it, and most of the code was written with Claude (Anthropic). Review the code before relying on it.
+
+This repository contains no game assets. Item images and mod cards are loaded at runtime from the sources below.
+
+## Credits
+
+| Source | Used for | License |
+| --- | --- | --- |
+| [warframe.market](https://warframe.market) API | Items, orders, prices, your account and status | Their terms of service |
+| [WFCD warframe-items](https://github.com/WFCD/warframe-items) | Item images, mod stats, names | MIT (data and images © Digital Extremes) |
+| [warframestat.us](https://warframestat.us) by WFCD | Open world cycles, Baro Ki'Teer, fissures | MIT |
+| [browse.wf](https://browse.wf) | Arbitration schedule | Credited, used read-only |
+| [WARFRAME Wiki](https://wiki.warframe.com) | Mod cards and part icons | Text CC BY-NC-SA 3.0, images © Digital Extremes |
+| [Barlow](https://github.com/jpt/barlow) by Jeremy Tribby | Typeface | SIL Open Font License 1.1 |
+
+Made by LimitXR, with Claude by Anthropic as co-author. Built with [Tauri](https://tauri.app), [Svelte](https://svelte.dev) and Rust.
+
+## Build from source
+
+Requires Rust, Node.js 20+ and the [Tauri prerequisites](https://tauri.app/start/prerequisites/) for Windows.
+
+```
+npm ci
+npm run build
+```
+
+The installer is written to `target/release/bundle/nsis/`.
+
+## License
+
+Code: [MIT](LICENSE). The license covers Hexframe's own code only, not Warframe content or third-party data.
