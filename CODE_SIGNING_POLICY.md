@@ -24,7 +24,7 @@ Hexframe does not collect telemetry and does not send information about you to i
 It only connects to these services, to show what you ask for:
 
 - **warframe.market**: items, orders and prices. If you sign in, also your orders and your trade status.
-- **warframestat.us** and **browse.wf**: world cycles, Baro Ki'Teer, arbitrations and fissures.
+- **api.warframe.com** (official world state), **warframestat.us** and **browse.wf**: Void fissures, world cycles, Baro Ki'Teer and arbitrations.
 - **raw.githubusercontent.com** (WFCD) and **wiki.warframe.com**: item images and mod cards.
 
 Your warframe.market session is stored only in Windows Credential Manager on your PC. Hexframe never sees your password. It reads the list of running programs only to check whether Warframe is open, and it does not modify or inject into the game.

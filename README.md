@@ -13,7 +13,7 @@ Open it over the game with a shortcut, find an item, and copy a ready-made whisp
 - **Selling**: sign in with your warframe.market account to post, edit and close your orders from the app.
 - **Status**: shows you online while Hexframe is open and in game while Warframe is running. You can also pick a status and keep it for a set time.
 - **Favorites** and a **cart** with the total in platinum and trading tax.
-- **Rotations**: open world cycles, resets, Baro Ki'Teer, arbitration and Steel Path fissures.
+- **Rotations**: open world cycles, resets, Baro Ki'Teer, arbitration and Void fissures (normal or Steel Path).
 - English or Spanish interface. Spanish uses the game's official item names.
 
 ## Install
@@ -41,7 +41,8 @@ This repository contains no game assets. Item images and mod cards are loaded at
 | --- | --- | --- |
 | [warframe.market](https://warframe.market) API | Items, orders, prices, your account and status | Their terms of service |
 | [WFCD warframe-items](https://github.com/WFCD/warframe-items) | Item images, mod stats, names | MIT (data and images © Digital Extremes) |
-| [warframestat.us](https://warframestat.us) by WFCD | Open world cycles, Baro Ki'Teer, fissures | MIT |
+| Warframe official world state (api.warframe.com) | Void fissures | © Digital Extremes |
+| [warframestat.us](https://warframestat.us) by WFCD | Open world cycles, Baro Ki'Teer | MIT |
 | [browse.wf](https://browse.wf) | Arbitration schedule | Credited, used read-only |
 | [WARFRAME Wiki](https://wiki.warframe.com) | Mod cards and part icons | Text CC BY-NC-SA 3.0, images © Digital Extremes |
 | [Barlow](https://github.com/jpt/barlow) by Jeremy Tribby | Typeface | SIL Open Font License 1.1 |
