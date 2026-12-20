@@ -18,7 +18,7 @@ export const rot = $state<{ data: Rotations | null; error: string | null; fetche
 /** Fisuras del tipo elegido (normal o Camino de Acero). */
 export function shownFissures(d: Rotations) {
   const steel = rot.fissureMode === "steel";
-  return d.fissures.filter((f) => f.steel === steel);
+  return d.fissures.filter((f) => f.steel === steel && f.expiry > clock.now);
 }
 
 /** Cambia el tipo de fisuras y lo guarda para siempre. */
