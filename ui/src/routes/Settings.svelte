@@ -86,7 +86,7 @@
     <h2 id="acc-title">Cuenta de warframe.market</h2>
     {#if account?.logged_in}
       <p class="acc-line">
-        Sesión iniciada{#if account.name} como <strong>{account.name}</strong>{/if}.
+        Sesión iniciada{#if account.name}{" como "}<strong>{account.name}</strong>{/if}.
         {#if account.error}<span class="help">No pude comprobarla: {account.error}</span>{/if}
       </p>
       <div><button class="btn" type="button" onclick={logout}>Cerrar sesión</button></div>

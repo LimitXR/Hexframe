@@ -2,8 +2,8 @@
   import { onMount } from "svelte";
   import { getCurrentWindow } from "@tauri-apps/api/window";
   import { listen } from "@tauri-apps/api/event";
-  import { api } from "./lib/api";
-  import { nav, go, back, searchState, focusSearch, toast, showToast, cartState, refreshCartCount, refreshAccount } from "./lib/nav.svelte";
+  import { api, errorText } from "./lib/api";
+  import { nav, go, back, searchState, focusSearch, toast, showToast, cartState, refreshCartCount, refreshAccount, accountState } from "./lib/nav.svelte";
   import type { CatalogStatus } from "./lib/types";
   import Search from "./routes/Search.svelte";
   import ItemView from "./routes/Item.svelte";
@@ -95,6 +95,17 @@
     { name: "favorites", label: "Favoritos", icon: "M12 4.5l2.3 4.7 5.2.8-3.8 3.7.9 5.2-4.6-2.4-4.6 2.4.9-5.2L4.5 10l5.2-.8Z" },
     { name: "rotations", label: "Rotaciones", icon: "M12 4a8 8 0 1 0 8 8M12 8v4l3 2M17 3.5l3 .5-.5 3" },
   ] as const;
+  /** Sin sesión, además de abrir la sección abre directamente la ventana de inicio de sesión. */
+  async function openOrders() {
+    go({ name: "orders" });
+    if (accountState.account && !accountState.account.logged_in) {
+      try {
+        await api.loginStart();
+      } catch (e) {
+        showToast(errorText(e));
+      }
+    }
+  }
   const ordersIcon = "M4 12.6V5a1 1 0 0 1 1-1h7.6a1 1 0 0 1 .7.3l6.4 6.4a1 1 0 0 1 0 1.4l-7.6 7.6a1 1 0 0 1-1.4 0l-6.4-6.4a1 1 0 0 1-.3-.7ZM8.5 8.5h.01";
   const cartIcon = "M4 5h2l2.2 10h9.6L20 8H7.2M10 19.5a.5.5 0 1 0 0-1M17 19.5a.5.5 0 1 0 0-1";
   const gearIcon =
@@ -133,7 +144,7 @@
       />
     </label>
     <div class="right" data-tauri-drag-region>
-      <button class="tab" aria-current={activeTab === "orders" ? "page" : undefined} onclick={() => go({ name: "orders" })}>
+      <button class="tab" aria-current={activeTab === "orders" ? "page" : undefined} onclick={openOrders}>
         <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d={ordersIcon} fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" /></svg>
         <span class="label">Mis órdenes</span>
       </button>
