@@ -1,6 +1,6 @@
 [package]
 name = "hexframe"
-version = "1.0.0-beta.1"
+version = "1.0.0"
 edition = "2021"
 description = "Overlay de compras para warframe.market"
 
