@@ -1,24 +1,26 @@
 # Hexframe
 
-App de escritorio para Windows que se abre encima de Warframe para **comprar en warframe.market** sin salir del juego: buscas un artículo en inglés o en español, ves los vendedores conectados y copias el mensaje listo para pegar en el chat.
+A Windows app for trading on [warframe.market](https://warframe.market) without leaving Warframe. Open it over the game with a shortcut, find an item, and copy a ready-made whisper to paste in the in-game chat.
 
-## Qué hace
+## Features
 
-- **Atajo `Alt+Shift+M`** (configurable) para abrirla como overlay encima del juego. Desde la bandeja o el acceso directo se abre como ventana normal.
-- **Búsqueda bilingüe** por palabras sueltas, sin tildes ni mayúsculas. Guarda los últimos 10 artículos abiertos.
-- **Ficha del artículo**: tax, ducados, Bóveda, rango máximo y, en mods y arcanos, la carta y el efecto en cada rango.
-- **Vendedores**: estado, reputación, precio, cantidad y rango, con filtros por estado y por precio. "Comprar" copia el mensaje para el vendedor.
-- **Sets**: las partes del set a un clic desde cualquier parte, y la comparación del precio del set con la suma de las partes.
-- **Favoritos con aviso**: una notificación de Windows cuando alguien vende por debajo de tu precio.
-- **Carrito**: total en platino y en créditos de tax.
-- **Rotaciones**: ciclos de los mundos abiertos, reinicios, Baro Ki'Teer, arbitraje y fisuras del Vacío del Camino de Acero.
+- **Overlay over the game** with `Alt+Shift+M` (you can change it). From the tray it opens as a normal window.
+- **Search** in English or Spanish, with your recent items.
+- **Item page**: sellers and buyers sorted by in game, online and offline, with price and status filters. One click copies the whisper.
+- **Sets**: jump between a set and its parts, and see whether buying the parts is cheaper.
+- **Selling**: sign in with your warframe.market account to post, edit and close your orders from the app.
+- **Status**: shows you online while Hexframe is open and in game while Warframe is running. You can also pick a status and keep it for a set time.
+- **Favorites** and a **cart** with the total in platinum and trading tax.
+- **Rotations**: open world cycles, resets, Baro Ki'Teer, arbitration and Steel Path fissures.
+- English or Spanish interface. Spanish uses the game's official item names.
 
-## Usarla
+## Install
 
-1. Instala `Hexframe_x.y.z_x64-setup.exe`. Windows SmartScreen puede avisar porque el instalador no está firmado: elige "Más información" y luego "Ejecutar de todas formas".
-2. En Warframe, usa **modo ventana sin bordes**. En pantalla completa exclusiva Windows no deja dibujar encima del juego.
-3. La app queda en la bandeja del sistema y, por defecto, arranca con Windows.
+1. Download `Hexframe_1.0.0_x64-setup.exe` from [Releases](../../releases) and run it. The installer isn't signed, so Windows SmartScreen may warn you: click "More info", then "Run anyway".
+2. Set Warframe to **borderless window**. Windows can't draw over exclusive fullscreen.
 
-La app no toca el juego: solo es una ventana encima y el portapapeles.
+## Privacy
 
-Datos: warframe.market, warframestat.us, browse.wf y WFCD.
+Hexframe never touches the game: it only reads the list of running programs to see whether Warframe is open. You sign in on the official warframe.market page, so Hexframe never sees your password. Your session is stored in Windows Credential Manager on your PC. Every trade action is manual.
+
+Data from warframe.market, warframestat.us, browse.wf and WFCD.
