@@ -4,7 +4,19 @@ import { api, errorText } from "./api";
 import type { Rotations } from "./types";
 
 export const clock = $state({ now: Date.now() });
-setInterval(() => (clock.now = Date.now()), 1000);
+// El reloj solo late con la ventana a la vista: oculta en la bandeja no gasta CPU.
+let ticker: ReturnType<typeof setInterval> | null = null;
+function syncTicker() {
+  if (document.visibilityState === "visible") {
+    clock.now = Date.now();
+    ticker ??= setInterval(() => (clock.now = Date.now()), 1000);
+  } else if (ticker) {
+    clearInterval(ticker);
+    ticker = null;
+  }
+}
+document.addEventListener("visibilitychange", syncTicker);
+syncTicker();
 
 export type FissureMode = "normal" | "steel";
 
