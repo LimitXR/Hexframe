@@ -17,9 +17,6 @@ const KEYRING_SERVICE: &str = "Hexframe";
 const KEYRING_USER: &str = "warframe.market";
 const POLL: Duration = Duration::from_millis(1500);
 const LOGIN_TIMEOUT: Duration = Duration::from_secs(15 * 60);
-/// Copia tokens guardados por la página en localStorage/sessionStorage a una cookie
-/// efímera, para poder leerlos igual que las cookies (la página no tiene acceso a la app).
-const STORAGE_PROBE: &str = r#"(function(){try{var out=[],re=/eyJ[\w-]+\.[\w-]+\.[\w-]+/g;[window.localStorage,window.sessionStorage].forEach(function(st){for(var i=0;i<st.length;i++){var m=(st.getItem(st.key(i))||'').match(re);if(m)out=out.concat(m);}});if(out.length){document.cookie='hexframe_probe='+encodeURIComponent(out.slice(0,4).join(' '))+';path=/;max-age=60;secure;samesite=strict';}}catch(e){}})();"#;
 
 #[derive(Default)]
 pub struct AccountState {
@@ -149,7 +146,6 @@ pub async fn login_start(app: AppHandle) -> Result<(), String> {
 /// Lee las cookies de la ventana de login (en otro hilo: en Windows bloquearía el principal).
 async fn login_cookies(app: &AppHandle) -> Option<Vec<(String, String)>> {
     let w = app.get_webview_window(LOGIN_LABEL)?;
-    let _ = w.eval(STORAGE_PROBE);
     let w2 = w.clone();
     let cookies = tauri::async_runtime::spawn_blocking(move || w2.cookies()).await.ok()?.ok()?;
     let mut out = Vec::new();
@@ -158,14 +154,7 @@ async fn login_cookies(app: &AppHandle) -> Option<Vec<(String, String)>> {
         if !domain.is_empty() && !domain.contains("warframe.market") {
             continue;
         }
-        if c.name() == "hexframe_probe" {
-            let raw = c.value().replace("%20", " ");
-            for (i, part) in raw.split(' ').enumerate() {
-                out.push((format!("storage{i}"), part.to_string()));
-            }
-        } else {
-            out.push((c.name().to_string(), c.value().to_string()));
-        }
+        out.push((c.name().to_string(), c.value().to_string()));
     }
     Some(out)
 }

@@ -81,13 +81,12 @@ fn token_candidates_prefer_jwt_cookie_and_strip_prefix() {
         ("other".to_string(), format!("{JWT}x")),
         ("JWT".to_string(), format!("JWT {JWT}")),
     ];
-    let c = token_candidates(&cookies);
-    assert_eq!(c[0], JWT);
-    assert_eq!(c.len(), 2, "solo valores con forma de JWT: {c:?}");
+    // Solo la cookie de sesión: nunca se mandan a la API tokens de otras cookies (publicidad, etc.).
+    assert_eq!(token_candidates(&cookies), vec![JWT.to_string()]);
 }
 
 #[test]
 fn token_candidates_decode_url_encoded_and_quoted_values() {
-    let cookies = vec![("access_token".to_string(), format!("%22{JWT}%22"))];
+    let cookies = vec![("JWT".to_string(), format!("%22{JWT}%22"))];
     assert_eq!(token_candidates(&cookies), vec![JWT.to_string()]);
 }

@@ -128,8 +128,8 @@ fn percent_decode(s: &str) -> String {
     String::from_utf8_lossy(&out).into_owned()
 }
 
-/// Tokens posibles entre las cookies de la página: primero la cookie `JWT`,
-/// después cualquier otra cuyo valor tenga forma de JWT. Sin repetidos.
+/// Token de sesión entre las cookies de la página: solo la cookie `JWT` (con forma de JWT).
+/// Otras cookies (publicidad, analítica) nunca se mandan a la API.
 pub fn token_candidates(cookies: &[(String, String)]) -> Vec<String> {
     let clean = |v: &str| {
         let v = percent_decode(v);
@@ -137,10 +137,8 @@ pub fn token_candidates(cookies: &[(String, String)]) -> Vec<String> {
         let v = v.strip_prefix("JWT ").or_else(|| v.strip_prefix("Bearer ")).unwrap_or(v);
         v.trim().to_string()
     };
-    let mut sorted: Vec<&(String, String)> = cookies.iter().collect();
-    sorted.sort_by_key(|(n, _)| if n.eq_ignore_ascii_case("jwt") { 0 } else { 1 });
     let mut out: Vec<String> = Vec::new();
-    for (_, v) in sorted {
+    for (_, v) in cookies.iter().filter(|(n, _)| n.eq_ignore_ascii_case("jwt")) {
         let v = clean(v);
         if looks_like_jwt(&v) && !out.contains(&v) {
             out.push(v);
